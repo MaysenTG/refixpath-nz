@@ -500,7 +500,6 @@ export function simulateStrategy(
   const repaymentSeries: StrategyResult['repaymentSeries'] = []
 
   let cumulativeInterest = new Decimal(0)
-  let totalInterestFull = new Decimal(0)
   let totalInterestHorizon = new Decimal(0)
   let repaymentMin = Number.POSITIVE_INFINITY
   let repaymentMax = 0
@@ -537,7 +536,6 @@ export function simulateStrategy(
     const rangeRepay = toNumber(roundHalfUpCent(scheduledOnly))
 
     cumulativeInterest = cumulativeInterest.plus(periodInterest)
-    totalInterestFull = cumulativeInterest
 
     if (period <= horizonPeriods) {
       totalInterestHorizon = cumulativeInterest

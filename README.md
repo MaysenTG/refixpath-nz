@@ -1,32 +1,57 @@
-# React + TypeScript + Vite
+# RefixPath NZ
 
-This template provides a minimal setup to get React working in Vite with HMR and some Oxlint rules.
+Client-side New Zealand mortgage repayment calculator. Enter a loan (including splits), optional extras and lump sums, then compare refix strategies under flat, rising, falling or custom interest-rate paths. Each strategy is simulated period by period with a new repayment at every refix.
 
-Currently, two official plugins are available:
+Nothing you type leaves the browser. No sign-up, no backend, no cookies required.
 
-- [@vitejs/plugin-react](https://github.com/vitejs/vite-plugin-react/blob/main/packages/plugin-react) uses [Oxc](https://oxc.rs)
-- [@vitejs/plugin-react-swc](https://github.com/vitejs/vite-plugin-react/blob/main/packages/plugin-react-swc) uses [SWC](https://swc.rs/)
+**Not financial advice.** Results are estimates — see the in-app disclaimer.
 
-## React Compiler
+## Features
 
-The React Compiler is not enabled on this template because of its impact on dev & build performances. To add it, see [this documentation](https://react.dev/learn/react-compiler/installation).
+- Loan amount, remaining term, weekly / fortnightly / monthly repayments (true frequency, not half-monthly)
+- Up to five split portions (fixed or floating) with roll-to terms
+- Rate paths: Flat, Rising, Falling, Custom — applied at each refix
+- Side-by-side strategy comparison (total interest, repayment range, horizon balance, payoff)
+- Regular extras and dated lump sums
+- Charts (repayment, balance, cumulative interest) with data-table alternatives
+- Amortisation table (year and portion filters)
+- Shareable URL hash state and CSV export
+- Editable dated rate snapshot (7 December 2026)
 
-## Expanding the Oxlint configuration
+Full product spec: [docs/spec.md](docs/spec.md)
 
-If you are developing a production application, we recommend enabling type-aware lint rules by installing `tsrs` and editing `.oxlintrc.json`:
+## Stack
 
-```json
-{
-  "$schema": "./node_modules/oxlint/configuration_schema.json",
-  "plugins": ["react", "typescript", "oxc"],
-  "options": {
-    "typeAware": true
-  },
-  "rules": {
-    "react/rules-of-hooks": "error",
-    "react/only-export-components": ["warn", { "allowConstantExport": true }]
-  }
-}
+React + Vite + TypeScript. Calculation engine in `src/engine/` (pure modules, `decimal.js`). Unit tests with Vitest.
+
+## Run locally
+
+```bash
+npm install
+npm run dev
 ```
 
-See the [Oxlint rules documentation](https://oxc.rs/docs/guide/usage/linter/rules) for the full list of rules and categories.
+## Test
+
+```bash
+npm test
+```
+
+Covers the worked examples in `docs/spec.md` §12 (annuity, frequencies, refix paths, extras, keep-higher, floating steps).
+
+## Build
+
+```bash
+npm run build
+```
+
+Outputs a static site to `dist/`. Suitable for Cloudflare Pages with:
+
+- **Build command:** `npm run build`
+- **Output directory:** `dist`
+
+No SPA `_redirects` file is needed — the app is a single page with hash-based state (no client router).
+
+## Deploy note
+
+Deployment to Cloudflare Pages is handled separately. This repo does not include CI deploy workflows.
