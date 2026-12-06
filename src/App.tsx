@@ -251,6 +251,10 @@ export default function App() {
             Overall mortgage repayments with rate paths across every refix.
           </p>
         </div>
+        <nav className="mobile-jump" aria-label="On this page">
+          <a href="#inputs">Loan inputs</a>
+          <a href="#results">Results</a>
+        </nav>
         <div className="topbar-actions">
           <div className="freq-toggle" role="group" aria-label="Repayment frequency">
             {([
@@ -268,12 +272,14 @@ export default function App() {
               </button>
             ))}
           </div>
-          <button type="button" className="btn" onClick={copyLink}>
-            Copy link
-          </button>
-          <button type="button" className="btn" onClick={exportCsv} disabled={results.length === 0}>
-            Export CSV
-          </button>
+          <div className="topbar-buttons">
+            <button type="button" className="btn" onClick={copyLink}>
+              Copy link
+            </button>
+            <button type="button" className="btn" onClick={exportCsv} disabled={results.length === 0}>
+              Export CSV
+            </button>
+          </div>
         </div>
       </header>
 
@@ -288,7 +294,7 @@ export default function App() {
       )}
 
       <div className="layout">
-        <section className="inputs-col" aria-label="Loan inputs">
+        <section id="inputs" className="inputs-col" aria-label="Loan inputs" tabIndex={-1}>
           <div className="panel">
             <h2>Your loan</h2>
             <p className="panel-lead">
@@ -579,11 +585,13 @@ export default function App() {
               onChange={(lumpSums) => updateLoan({ lumpSums })}
             />
             <label className="checkbox-row" style={{ marginTop: '0.75rem' }}>
-              <input
-                type="checkbox"
-                checked={!!loan.recalculateAfterLump}
-                onChange={(e) => updateLoan({ recalculateAfterLump: e.target.checked })}
-              />
+              <span className="checkbox-hit">
+                <input
+                  type="checkbox"
+                  checked={!!loan.recalculateAfterLump}
+                  onChange={(e) => updateLoan({ recalculateAfterLump: e.target.checked })}
+                />
+              </span>
               <span>
                 After a lump sum, recalculate the repayment to keep the original term
                 (default is keep the repayment and finish earlier).
@@ -594,11 +602,13 @@ export default function App() {
           <div className="panel">
             <h2>Options</h2>
             <label className="checkbox-row">
-              <input
-                type="checkbox"
-                checked={!!loan.keepHigherRepayment}
-                onChange={(e) => updateLoan({ keepHigherRepayment: e.target.checked })}
-              />
+              <span className="checkbox-hit">
+                <input
+                  type="checkbox"
+                  checked={!!loan.keepHigherRepayment}
+                  onChange={(e) => updateLoan({ keepHigherRepayment: e.target.checked })}
+                />
+              </span>
               <span>
                 If the new minimum repayment is lower, keep paying the old amount.
               </span>
@@ -620,7 +630,7 @@ export default function App() {
           </div>
         </section>
 
-        <section className="results-col" aria-label="Results">
+        <section id="results" className="results-col" aria-label="Results" tabIndex={-1}>
           <div className="panel">
             <h2>Strategies</h2>
             <p className="panel-lead">
@@ -670,7 +680,6 @@ export default function App() {
                           ),
                         )
                       }
-                      style={{ fontWeight: 700, border: '1px solid var(--line)', borderRadius: 6, padding: '0.35rem 0.5rem', background: '#fff' }}
                     />
                     <div className="inline-actions">
                       <button type="button" className="btn btn-ghost" onClick={() => useStructure(s)}>
@@ -991,7 +1000,7 @@ function CustomPathGrid({
 }) {
   const products: RateProduct[] = ['1y', '2y', '3y', '5y', 'floating']
   return (
-    <div style={{ marginTop: '0.75rem', overflowX: 'auto' }}>
+    <div className="custom-path-wrap">
       <p className="hint">
         Year 0 mirrors the term card. Blank later years hold the last entered value.
       </p>
@@ -1017,7 +1026,6 @@ function CustomPathGrid({
                   <td key={p}>
                     <input
                       aria-label={`${PRODUCT_LABELS[p]} year ${year}`}
-                      style={{ width: 72 }}
                       value={
                         value === ''
                           ? ''

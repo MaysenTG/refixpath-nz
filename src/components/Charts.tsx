@@ -58,21 +58,21 @@ function ChartBlock({
       </h3>
       <div className="chart-frame" role="img" aria-label={title}>
         <ResponsiveContainer width="100%" height="100%">
-          <LineChart data={chartData} margin={{ top: 8, right: 12, left: 8, bottom: 0 }}>
+          <LineChart data={chartData} margin={{ top: 8, right: 8, left: 0, bottom: 0 }}>
             <CartesianGrid stroke="#d5e0d9" strokeDasharray="3 3" />
-            <XAxis dataKey="period" tick={{ fontSize: 11 }} />
+            <XAxis dataKey="period" tick={{ fontSize: 12 }} interval="preserveStartEnd" />
             <YAxis
-              tick={{ fontSize: 11 }}
+              tick={{ fontSize: 12 }}
               tickFormatter={(v: number) =>
                 v >= 1000 ? `$${(v / 1000).toFixed(0)}k` : `$${v}`
               }
-              width={56}
+              width={48}
             />
             <Tooltip
               formatter={(value) => formatMoney(Number(value ?? 0))}
               labelFormatter={(label) => `Period ${label}`}
             />
-            <Legend />
+            <Legend wrapperStyle={{ fontSize: 12 }} />
             {results.map((r, i) => (
               <Line
                 key={r.id}
@@ -90,6 +90,7 @@ function ChartBlock({
       </div>
       <details className="chart-data">
         <summary>Data table for {title}</summary>
+        <p className="table-scroll-hint">Swipe sideways to see all columns.</p>
         <div className="table-wrap" style={{ marginTop: '0.5rem' }}>
           <table>
             <thead>
