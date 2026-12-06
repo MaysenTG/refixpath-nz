@@ -84,6 +84,7 @@ export function AmortisationTable({ results, frequency }: Props) {
         </div>
       </div>
 
+      <p className="table-scroll-hint">Swipe sideways to see all columns.</p>
       <div className="table-wrap" role="region" aria-label="Amortisation schedule">
         <table>
           <thead>

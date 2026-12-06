@@ -35,7 +35,8 @@
 }
 
 html {
-  lang: en-NZ;
+  -webkit-text-size-adjust: 100%;
+  text-size-adjust: 100%;
 }
 
 body {
@@ -47,13 +48,19 @@ body {
     radial-gradient(1200px 500px at 10% -10%, #d7ebe2 0%, transparent 55%),
     radial-gradient(900px 420px at 100% 0%, #f3e6d8 0%, transparent 50%),
     linear-gradient(180deg, #f5f8f5 0%, var(--bg) 40%, #e7efe9 100%);
-  background-attachment: fixed;
   line-height: 1.45;
   -webkit-font-smoothing: antialiased;
+  overflow-x: clip;
+}
+
+@media (min-width: 900px) {
+  body {
+    background-attachment: fixed;
+  }
 }
 
 #root {
-  min-height: 100vh;
+  min-height: 100dvh;
 }
 
 button,
