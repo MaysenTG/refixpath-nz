@@ -3,6 +3,7 @@ import './App.css'
 import { AmortisationTable } from './components/AmortisationTable'
 import { Charts } from './components/Charts'
 import { ComparisonTable } from './components/ComparisonTable'
+import { SimpleCalculator } from './components/SimpleCalculator'
 import {
   DISCLAIMER_FULL,
   DISCLAIMER_SHORT,
@@ -23,9 +24,12 @@ import {
   parseRateInput,
   portionsSumOk,
   previewRate,
+  simpleLoan,
   simulateStrategy,
   strategy5050,
   strategyFromPortions,
+  toSimpleLoan,
+  type AppMode,
   type LoanInput,
   type LumpSum,
   type PathKind,
@@ -54,9 +58,10 @@ function useReducedMotion(): boolean {
 
 export default function App() {
   const reducedMotion = useReducedMotion()
-  const [loan, setLoan] = useState<LoanInput>(() => exampleLoan())
+  const [mode, setMode] = useState<AppMode>('simple')
+  const [loan, setLoan] = useState<LoanInput>(() => simpleLoan())
   const [strategies, setStrategies] = useState<StrategyDefinition[]>(() =>
-    defaultStrategies(exampleLoan().amount, exampleLoan().termRates, exampleLoan().portions),
+    defaultStrategies(simpleLoan().amount, simpleLoan().termRates, simpleLoan().portions),
   )
   const [toast, setToast] = useState<string | null>(null)
   const [ready, setReady] = useState(false)
@@ -78,11 +83,19 @@ export default function App() {
                   parsed.loan.portions,
                 ),
           )
+          const inferred: AppMode =
+            parsed.mode ??
+            (parsed.loan.portions.length > 1 || parsed.loan.path.kind !== 'flat'
+              ? 'advanced'
+              : 'simple')
+          setMode(inferred)
           setReady(true)
           return
         }
         if (!cancelled) {
-          setToast('That shared link looked corrupt, so the example loan was loaded instead.')
+          setToast('That shared link looked corrupt, so a simple example loan was loaded instead.')
+          setLoan(simpleLoan())
+          setMode('simple')
         }
       }
       if (!cancelled) setReady(true)
@@ -100,14 +113,14 @@ export default function App() {
   const canCompare = allocation.ok && termOk && ratesOk && loan.portions.length > 0
 
   const results: StrategyResult[] = useMemo(() => {
-    if (!ready || !canCompare) return []
+    if (!ready || !canCompare || mode !== 'advanced') return []
     return strategies.slice(0, 4).map((s) =>
       simulateStrategy(s, {
         ...loan,
         portions: s.portions,
       }),
     )
-  }, [loan, strategies, canCompare, ready])
+  }, [loan, strategies, canCompare, ready, mode])
 
   useEffect(() => {
     if (!ready) return
@@ -115,6 +128,7 @@ export default function App() {
     ;(async () => {
       const encoded = await encodeState({
         v: 1,
+        mode,
         loan,
         strategies,
         selectedStrategyIds: strategies.map((s) => s.id),
@@ -129,7 +143,34 @@ export default function App() {
     return () => {
       cancelled = true
     }
-  }, [loan, strategies, ready])
+  }, [loan, strategies, ready, mode])
+
+  function openAdvanced() {
+    setLoan((prev) => {
+      const next =
+        prev.portions.length === 1 && prev.path.kind === 'flat'
+          ? {
+              ...prev,
+              portions: prev.portions.map((p) => ({ ...p, amount: prev.amount })),
+            }
+          : prev
+      setStrategies(defaultStrategies(next.amount, next.termRates, next.portions))
+      return next
+    })
+    setMode('advanced')
+  }
+
+  function openSimple() {
+    setLoan((prev) => toSimpleLoan(prev))
+    setMode('simple')
+  }
+
+  function loadAdvancedExample() {
+    const ex = exampleLoan()
+    setLoan(ex)
+    setStrategies(defaultStrategies(ex.amount, ex.termRates, ex.portions))
+    setMode('advanced')
+  }
 
   useEffect(() => {
     if (!toast) return
@@ -243,18 +284,42 @@ export default function App() {
       : null
 
   return (
-    <div className="app-shell">
+    <div className={`app-shell app-shell--${mode}`}>
       <header className="topbar">
         <div className="brand">
           <h1 className="brand-name">RefixPath NZ</h1>
           <p className="brand-tag">
-            Overall mortgage repayments with rate paths across every refix.
+            {mode === 'simple'
+              ? 'NZ mortgage repayment calculator — amount, rate and term.'
+              : 'Split loans, refixes and rate paths over time.'}
           </p>
         </div>
-        <nav className="mobile-jump" aria-label="On this page">
-          <a href="#inputs">Loan inputs</a>
-          <a href="#results">Results</a>
-        </nav>
+        <div
+          className="mode-toggle"
+          role="group"
+          aria-label="Calculator mode"
+        >
+          <button
+            type="button"
+            aria-pressed={mode === 'simple'}
+            onClick={openSimple}
+          >
+            Simple
+          </button>
+          <button
+            type="button"
+            aria-pressed={mode === 'advanced'}
+            onClick={openAdvanced}
+          >
+            Advanced
+          </button>
+        </div>
+        {mode === 'advanced' && (
+          <nav className="mobile-jump" aria-label="On this page">
+            <a href="#inputs">Loan inputs</a>
+            <a href="#results">Results</a>
+          </nav>
+        )}
         <div className="topbar-actions">
           <div className="freq-toggle" role="group" aria-label="Repayment frequency">
             {([
@@ -276,13 +341,28 @@ export default function App() {
             <button type="button" className="btn" onClick={copyLink}>
               Copy link
             </button>
-            <button type="button" className="btn" onClick={exportCsv} disabled={results.length === 0}>
-              Export CSV
-            </button>
+            {mode === 'advanced' && (
+              <button
+                type="button"
+                className="btn"
+                onClick={exportCsv}
+                disabled={results.length === 0}
+              >
+                Export CSV
+              </button>
+            )}
           </div>
         </div>
       </header>
 
+      {mode === 'simple' ? (
+        <SimpleCalculator
+          loan={loan}
+          onChange={updateLoan}
+          onOpenAdvanced={openAdvanced}
+        />
+      ) : (
+        <>
       {(loan.frequency === 'fortnightly' || loan.frequency === 'weekly') && (
         <p className="aside-callout" role="note">
           A true {loan.frequency} repayment is the amount the bank would set for{' '}
@@ -370,12 +450,8 @@ export default function App() {
               </p>
             )}
             <div className="empty-links">
-              <button type="button" onClick={() => {
-                const ex = exampleLoan()
-                setLoan(ex)
-                setStrategies(defaultStrategies(ex.amount, ex.termRates, ex.portions))
-              }}>
-                Reset to example
+              <button type="button" onClick={loadAdvancedExample}>
+                Reset to path example
               </button>
               <button type="button" onClick={() => {
                 const b = blankLoan()
@@ -383,6 +459,9 @@ export default function App() {
                 setStrategies(defaultStrategies(b.amount, b.termRates, b.portions))
               }}>
                 Start from a blank loan
+              </button>
+              <button type="button" onClick={openSimple}>
+                Back to simple mode
               </button>
             </div>
           </div>
@@ -752,6 +831,15 @@ export default function App() {
           </aside>
         </section>
       </div>
+        </>
+      )}
+
+      {mode === 'simple' && (
+        <aside className="disclaimer simple-disclaimer" aria-label="Disclaimer">
+          <h3>Not financial advice</h3>
+          <p>{DISCLAIMER_SHORT}</p>
+        </aside>
+      )}
 
       <p className="footer-note">
         RefixPath NZ runs entirely in your browser. Nothing you type is sent to a server.
