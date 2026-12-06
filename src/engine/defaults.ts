@@ -58,7 +58,8 @@ export function exampleLoan(): LoanInput {
   }
 }
 
-export function blankLoan(): LoanInput {
+/** Default for Simple mode — one rate for the whole term, like a bank calculator. */
+export function simpleLoan(): LoanInput {
   return {
     amount: 500_000,
     termYears: 30,
@@ -69,7 +70,7 @@ export function blankLoan(): LoanInput {
     portions: [
       {
         id: 'p1',
-        name: 'Portion 1',
+        name: 'Loan',
         amount: 500_000,
         type: 'fixed',
         fixedTerm: '1y',
@@ -79,12 +80,45 @@ export function blankLoan(): LoanInput {
     ],
     termRates: { ...DEFAULT_TERM_RATES },
     path: { kind: 'flat', step: 0.0025 },
-    extras: { amount: 0, target: 'first-floating' },
+    extras: { amount: 0, target: 'p1' },
     lumpSums: [],
     keepHigherRepayment: false,
     recalculateAfterLump: false,
     spillLeftover: false,
     horizonYears: 5,
+  }
+}
+
+export function blankLoan(): LoanInput {
+  return simpleLoan()
+}
+
+/** Collapse any loan shape into a single-rate simple loan. */
+export function toSimpleLoan(loan: LoanInput): LoanInput {
+  const rate =
+    loan.portions[0]?.rate ??
+    loan.termRates['1y'] ??
+    DEFAULT_TERM_RATES['1y']
+  return {
+    ...loan,
+    portions: [
+      {
+        id: 'p1',
+        name: 'Loan',
+        amount: loan.amount,
+        type: 'fixed',
+        fixedTerm: '1y',
+        rate,
+        rollTo: '1y',
+      },
+    ],
+    path: { kind: 'flat', step: loan.path.step ?? 0.0025 },
+    extras: {
+      amount: loan.extras?.amount ?? 0,
+      target: 'p1',
+    },
+    lumpSums: [],
+    keepHigherRepayment: false,
   }
 }
 

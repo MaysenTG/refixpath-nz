@@ -8,7 +8,9 @@ Nothing you type leaves the browser. No sign-up, no backend, no cookies required
 
 ## Features
 
-- Loan amount, remaining term, weekly / fortnightly / monthly repayments (true frequency, not half-monthly)
+- **Simple mode** (default): amount, rate, term and frequency — like a typical bank / Sorted calculator, with optional extra repayments
+- **Advanced mode**: splits, rate paths and strategy comparison
+- Weekly / fortnightly / monthly repayments (true frequency, not half-monthly)
 - Up to five split portions (fixed or floating) with roll-to terms
 - Rate paths: Flat, Rising, Falling, Custom — applied at each refix
 - Side-by-side strategy comparison (total interest, repayment range, horizon balance, payoff)

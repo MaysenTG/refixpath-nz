@@ -22,6 +22,115 @@
   margin-bottom: 1rem;
 }
 
+.mode-toggle {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 0.25rem;
+  padding: 0.25rem;
+  background: var(--surface);
+  border: 1px solid var(--line);
+  border-radius: var(--radius-sm);
+}
+
+.mode-toggle button {
+  border: 0;
+  background: transparent;
+  min-height: 44px;
+  border-radius: 6px;
+  font-weight: 700;
+  color: var(--ink-muted);
+}
+
+.mode-toggle button[aria-pressed='true'] {
+  background: var(--brand);
+  color: #fff;
+}
+
+.simple-layout {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 0.85rem;
+  align-items: start;
+}
+
+/* On a phone, show the repayment first (like Sorted / bank calculators). */
+@media (max-width: 699px) {
+  .simple-results {
+    order: -1;
+  }
+}
+
+.simple-repay-hero {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  gap: 0.35rem 0.75rem;
+  margin: 0.35rem 0 0.75rem;
+}
+
+.simple-repay-amount {
+  font-family: var(--font-display);
+  font-size: clamp(2rem, 8vw, 2.75rem);
+  font-weight: 700;
+  color: var(--brand-strong);
+  letter-spacing: -0.03em;
+  line-height: 1;
+}
+
+.simple-repay-freq {
+  font-size: 1.05rem;
+  font-weight: 600;
+  color: var(--ink-muted);
+}
+
+.simple-stats {
+  margin: 0;
+  display: grid;
+  gap: 0.55rem;
+}
+
+.simple-stats > div {
+  display: grid;
+  grid-template-columns: minmax(0, 1.1fr) minmax(0, 1fr);
+  gap: 0.35rem 0.75rem;
+  padding: 0.55rem 0.6rem;
+  border-radius: 8px;
+  background: var(--surface-2);
+  align-items: baseline;
+}
+
+.simple-stats dt {
+  margin: 0;
+  font-size: 0.86rem;
+  font-weight: 600;
+  color: var(--ink-muted);
+}
+
+.simple-stats dd {
+  margin: 0;
+  font-weight: 700;
+  text-align: right;
+  font-variant-numeric: tabular-nums;
+}
+
+.simple-advanced-cta {
+  margin-top: 1.1rem;
+  padding-top: 0.9rem;
+  border-top: 1px solid var(--line);
+  display: grid;
+  gap: 0.65rem;
+}
+
+.simple-advanced-cta p {
+  margin: 0;
+  color: var(--ink-muted);
+  font-size: 0.92rem;
+}
+
+.simple-disclaimer {
+  margin-top: 1rem;
+}
+
 .brand {
   display: flex;
   flex-direction: column;
@@ -766,6 +875,19 @@ details.chart-data summary {
 }
 
 /* ---- Wide tablet / small laptop: two-column app ---- */
+@media (min-width: 700px) {
+  .simple-layout {
+    grid-template-columns: minmax(0, 1fr) minmax(0, 1.05fr);
+    gap: 1.15rem;
+  }
+
+  .mode-toggle {
+    width: auto;
+    display: inline-grid;
+    min-width: 220px;
+  }
+}
+
 @media (min-width: 900px) {
   .topbar {
     flex-direction: row;
@@ -783,6 +905,10 @@ details.chart-data summary {
 
   .brand {
     min-width: min(100%, 220px);
+  }
+
+  .mode-toggle {
+    order: 0;
   }
 
   .topbar-actions {

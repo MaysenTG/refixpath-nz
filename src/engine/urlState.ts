@@ -1,8 +1,11 @@
 import type { LoanInput, StrategyDefinition } from './types'
-import { exampleLoan } from './defaults'
+import { simpleLoan } from './defaults'
+
+export type AppMode = 'simple' | 'advanced'
 
 export interface AppStateBlob {
   v: 1
+  mode?: AppMode
   loan: LoanInput
   strategies: StrategyDefinition[]
   selectedStrategyIds: string[]
@@ -44,13 +47,11 @@ async function decompress(payload: string): Promise<string> {
     const stream = new Blob([bytes]).stream().pipeThrough(new DecompressionStream('gzip'))
     return await new Response(stream).text()
   }
-  // Legacy: raw base64url JSON
   return new TextDecoder().decode(fromBase64Url(payload))
 }
 
 export async function encodeState(state: AppStateBlob): Promise<string> {
-  const json = JSON.stringify(state)
-  return compress(json)
+  return compress(JSON.stringify(state))
 }
 
 export async function decodeState(hash: string): Promise<AppStateBlob | null> {
@@ -67,9 +68,10 @@ export async function decodeState(hash: string): Promise<AppStateBlob | null> {
 }
 
 export function defaultAppState(): AppStateBlob {
-  const loan = exampleLoan()
+  const loan = simpleLoan()
   return {
     v: 1,
+    mode: 'simple',
     loan,
     strategies: [],
     selectedStrategyIds: [],
