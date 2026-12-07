@@ -21,11 +21,17 @@ Reading this as: a New Zealand home-loan calculator for ordinary borrowers, in a
 ## Rhythm
 
 - Simple mode: repayment answer plane first on phone; on wider screens the green result plane outweighs the quieter input worksheet.
-- Advanced mode: Comparison first (the answer), then Strategies as a sheet list, Charts on a tinted surface, Amortisation as a dashed dense schedule. Inputs stay open worksheets, not twin cards.
+- Advanced mode is timeline-first: one interactive rate path graph (years on X, rate % on Y) is the primary composition. Lump markers sit on a lower rail of the same chart. A totals dock under the graph shows horizon interest, full-term interest, total cost, and peak repayment for Your structure. Loan worksheet, strategies, comparison, and amortisation stay secondary below or beside the graph, not twin cards fighting the timeline.
 
 ## Motion
 
-- Hover/active and chart draw only. No scroll-reveal theatre. Charts respect `prefers-reduced-motion`.
+- Hover/active, chart draw, and light handle drag on the timeline only. No scroll-reveal theatre. Charts and the timeline respect `prefers-reduced-motion`.
+
+## Timeline interactions
+
+- Flat / rising / falling seed the curve as a chosen story, not a forecast.
+- Adding or dragging a rate point snapshots the story into a custom path so edits stay editable events.
+- Click-to-add arms a tool (rate change or lump), then a click on the chart places it. Selected markers open an inspector for edit or delete.
 
 ## Comparison highlights
 

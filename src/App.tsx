@@ -4,6 +4,7 @@ import { AmortisationTable } from './components/AmortisationTable'
 import { Charts } from './components/Charts'
 import { ComparisonTable } from './components/ComparisonTable'
 import { MoneyInput } from './components/MoneyInput'
+import { RateTimeline } from './components/RateTimeline'
 import { SimpleCalculator } from './components/SimpleCalculator'
 import {
   DISCLAIMER_FULL,
@@ -23,7 +24,6 @@ import {
   formatRate,
   parseRateInput,
   portionsSumOk,
-  previewRate,
   simpleLoan,
   simulateStrategy,
   strategy5050,
@@ -31,7 +31,6 @@ import {
   toSimpleLoan,
   type AppMode,
   type LoanInput,
-  type LumpSum,
   type PathKind,
   type PortionInput,
   type RateProduct,
@@ -121,6 +120,11 @@ export default function App() {
       }),
     )
   }, [loan, strategies, canCompare, ready, mode])
+
+  const yoursResult =
+    results.find((r) => r.id === 'yours') ??
+    results.find((r) => r.name === 'Your structure') ??
+    null
 
   useEffect(() => {
     if (!ready) return
@@ -223,10 +227,19 @@ export default function App() {
   }
 
   function setTermRate(product: RateProduct, rate: number) {
-    setLoan((prev) => ({
-      ...prev,
-      termRates: { ...prev.termRates, [product]: rate },
-    }))
+    setLoan((prev) => {
+      const termRates = { ...prev.termRates, [product]: rate }
+      if (prev.path.kind !== 'custom') {
+        return { ...prev, termRates }
+      }
+      const grid = { ...(prev.path.customGrid ?? {}) }
+      grid[0] = { ...(grid[0] ?? {}), [product]: rate }
+      return {
+        ...prev,
+        termRates,
+        path: { ...prev.path, customGrid: grid },
+      }
+    })
   }
 
   function syncStrategiesFromLoan() {
@@ -278,11 +291,6 @@ export default function App() {
     URL.revokeObjectURL(url)
   }
 
-  const preview =
-    loan.path.kind === 'rising' || loan.path.kind === 'falling'
-      ? previewRate(loan.path, loan.termRates, '1y', 1)
-      : null
-
   return (
     <div className={`app-shell app-shell--${mode}`}>
       <header className="topbar">
@@ -323,8 +331,9 @@ export default function App() {
         </div>
         {mode === 'advanced' && (
           <nav className="mobile-jump" aria-label="On this page">
-            <a href="#inputs">Loan inputs</a>
-            <a href="#results">Results</a>
+            <a href="#timeline">Timeline</a>
+            <a href="#inputs">Loan</a>
+            <a href="#results">Compare</a>
           </nav>
         )}
         <div className="topbar-actions">
@@ -381,12 +390,21 @@ export default function App() {
         </p>
       )}
 
+      <section id="timeline" className="panel panel--timeline" aria-label="Rate timeline" tabIndex={-1}>
+        <RateTimeline
+          loan={loan}
+          result={yoursResult}
+          reducedMotion={reducedMotion}
+          onChange={updateLoan}
+        />
+      </section>
+
       <div className="layout">
         <section id="inputs" className="inputs-col" aria-label="Loan inputs" tabIndex={-1}>
           <div className="panel panel--sheet">
             <h2>Your loan</h2>
             <p className="panel-lead">
-              Amounts in NZD. Start date labels the schedule and lump-sum dates.
+              Amounts in NZD. Start date labels the schedule.
             </p>
             <div className="field-grid">
               <div className="field">
@@ -514,38 +532,10 @@ export default function App() {
           </div>
 
           <div className="panel panel--sheet">
-            <h2>Rate path</h2>
+            <h2>Term rates</h2>
             <p className="panel-lead">
-              This is a story you chose, not a prediction. Applied at every refix.
+              Starting rates for the path. Year 0 on the timeline mirrors this card.
             </p>
-            <div className="path-tabs" role="radiogroup" aria-label="Rate path">
-              {([
-                ['flat', 'Flat'],
-                ['rising', 'Rising'],
-                ['falling', 'Falling'],
-                ['custom', 'Custom'],
-              ] as const).map(([kind, label]) => (
-                <button
-                  key={kind}
-                  type="button"
-                  role="radio"
-                  aria-checked={loan.path.kind === kind}
-                  onClick={() =>
-                    updateLoan({
-                      path: {
-                        ...loan.path,
-                        kind,
-                        step: loan.path.step ?? 0.0025,
-                      },
-                    })
-                  }
-                >
-                  {label}
-                </button>
-              ))}
-            </div>
-
-            <h3 style={{ fontSize: '0.95rem', margin: '0 0 0.45rem' }}>Term rate card</h3>
             <p className="hint">{RATE_SNAPSHOT_CAPTION}</p>
             <div className="rate-card" style={{ marginTop: '0.6rem' }}>
               {RATE_PRODUCTS.map((product) => (
@@ -567,51 +557,26 @@ export default function App() {
             <p id="rate-card-help" className="hint" style={{ marginTop: '0.5rem' }}>
               Rates as % p.a., editable anytime.
             </p>
-
-            {(loan.path.kind === 'rising' || loan.path.kind === 'falling') && (
-              <div className="field" style={{ marginTop: '0.75rem', maxWidth: 220 }}>
-                <label htmlFor="path-step">Step (percentage points per year)</label>
-                <input
-                  id="path-step"
-                  type="number"
-                  step="0.05"
-                  min="0"
-                  max="5"
-                  value={((loan.path.step ?? 0.0025) * 100).toFixed(2)}
-                  onChange={(e) =>
-                    updateLoan({
-                      path: {
-                        ...loan.path,
-                        step: (Number(e.target.value) || 0) / 100,
-                      },
-                    })
+            {loan.path.kind === 'custom' && (
+              <details className="timeline-table-details">
+                <summary>Edit path as a year table</summary>
+                <CustomPathGrid
+                  base={loan.termRates}
+                  grid={loan.path.customGrid}
+                  onChange={(customGrid) =>
+                    updateLoan({ path: { ...loan.path, kind: 'custom', customGrid } })
                   }
                 />
-                {preview != null && (
-                  <p className="hint">
-                    Year 1 1-year rate would be {formatRate(preview)}.
-                  </p>
-                )}
-              </div>
-            )}
-
-            {loan.path.kind === 'custom' && (
-              <CustomPathGrid
-                base={loan.termRates}
-                grid={loan.path.customGrid}
-                onChange={(customGrid) =>
-                  updateLoan({ path: { ...loan.path, kind: 'custom', customGrid } })
-                }
-              />
+              </details>
             )}
           </div>
 
           <div className="panel panel--sheet">
-            <h2>Extras</h2>
+            <h2>Extra repayments</h2>
             <p className="panel-lead">
-              Fixed portions usually cap extra repayments (often around 5% of the balance a
-              year). Check your loan terms. This calculator does not enforce those caps or
-              estimate break fees.
+              Regular extras each period. Lump sums live on the timeline above. Fixed portions
+              often cap extras around 5% of the balance a year; this calculator does not enforce
+              those caps or estimate break fees.
             </p>
             <div className="field-grid">
               <div className="field">
@@ -654,26 +619,6 @@ export default function App() {
                 </select>
               </div>
             </div>
-
-            <h3 style={{ fontSize: '0.95rem', margin: '1rem 0 0.45rem' }}>Lump sums</h3>
-            <LumpEditor
-              lumps={loan.lumpSums ?? []}
-              portions={loan.portions}
-              onChange={(lumpSums) => updateLoan({ lumpSums })}
-            />
-            <label className="checkbox-row" style={{ marginTop: '0.75rem' }}>
-              <span className="checkbox-hit">
-                <input
-                  type="checkbox"
-                  checked={!!loan.recalculateAfterLump}
-                  onChange={(e) => updateLoan({ recalculateAfterLump: e.target.checked })}
-                />
-              </span>
-              <span>
-                After a lump sum, recalculate the repayment to keep the original term
-                (default is keep the repayment and finish earlier).
-              </span>
-            </label>
           </div>
 
           <div className="panel panel--sheet">
@@ -709,11 +654,11 @@ export default function App() {
 
         <section id="results" className="results-col" aria-label="Results" tabIndex={-1}>
           <div className="panel panel--focus">
-            <h2>Comparison</h2>
+            <h2>Strategy comparison</h2>
             <p className="panel-lead">
               <span className="estimate-label">Estimate only.</span>{' '}
-              Lowest horizon interest and lowest peak repayment are labelled separately.
-              Nothing here is a recommendation.
+              Same path and lumps, different structures. Lowest horizon interest and lowest peak
+              repayment are labelled separately.
             </p>
             <ComparisonTable
               results={results}
@@ -813,9 +758,9 @@ export default function App() {
           </div>
 
           <div className="panel panel--charts">
-            <h2>Charts</h2>
+            <h2>Repayment charts</h2>
             <p className="panel-lead">
-              How repayments, balance and interest move under the same path.
+              How repayments, balance and interest move under the same path across strategies.
             </p>
             <Charts
               results={results}
@@ -996,99 +941,6 @@ function PortionEditor({
           </div>
         )}
       </div>
-    </div>
-  )
-}
-
-function LumpEditor({
-  lumps,
-  portions,
-  onChange,
-}: {
-  lumps: LumpSum[]
-  portions: PortionInput[]
-  onChange: (lumps: LumpSum[]) => void
-}) {
-  const defaultPortion =
-    portions.find((p) => p.type === 'floating')?.id ?? portions[0]?.id ?? ''
-
-  return (
-    <div className="stack">
-      {lumps.map((lump) => (
-        <div key={lump.id} className="field-grid">
-          <div className="field">
-            <label htmlFor={`${lump.id}-date`}>Date</label>
-            <input
-              id={`${lump.id}-date`}
-              type="date"
-              value={lump.date}
-              onChange={(e) =>
-                onChange(lumps.map((l) => (l.id === lump.id ? { ...l, date: e.target.value } : l)))
-              }
-            />
-          </div>
-          <div className="field">
-            <label htmlFor={`${lump.id}-amount`}>Amount</label>
-            <MoneyInput
-              id={`${lump.id}-amount`}
-              value={lump.amount}
-              onValueChange={(n) => {
-                if (n != null) {
-                  onChange(
-                    lumps.map((l) => (l.id === lump.id ? { ...l, amount: n } : l)),
-                  )
-                }
-              }}
-            />
-          </div>
-          <div className="field">
-            <label htmlFor={`${lump.id}-portion`}>Portion</label>
-            <select
-              id={`${lump.id}-portion`}
-              value={lump.portionId}
-              onChange={(e) =>
-                onChange(
-                  lumps.map((l) =>
-                    l.id === lump.id ? { ...l, portionId: e.target.value } : l,
-                  ),
-                )
-              }
-            >
-              {portions.map((p) => (
-                <option key={p.id} value={p.id}>
-                  {p.name}
-                </option>
-              ))}
-            </select>
-          </div>
-          <div className="field" style={{ alignSelf: 'end' }}>
-            <button
-              type="button"
-              className="btn btn-ghost"
-              onClick={() => onChange(lumps.filter((l) => l.id !== lump.id))}
-            >
-              Remove lump
-            </button>
-          </div>
-        </div>
-      ))}
-      <button
-        type="button"
-        className="btn"
-        onClick={() =>
-          onChange([
-            ...lumps,
-            {
-              id: uid('lump'),
-              date: new Date().toISOString().slice(0, 10),
-              amount: 10000,
-              portionId: defaultPortion,
-            },
-          ])
-        }
-      >
-        Add lump sum
-      </button>
     </div>
   )
 }
