@@ -4,7 +4,6 @@ import {
   formatNzDate,
   formatRate,
   formatTerm,
-  parseMoneyInput,
   parseRateInput,
   periodsToYearsMonths,
   remainingPeriods,
@@ -12,6 +11,7 @@ import {
   type Frequency,
   type LoanInput,
 } from '../engine'
+import { MoneyInput } from './MoneyInput'
 
 interface Props {
   loan: LoanInput
@@ -98,12 +98,10 @@ export function SimpleCalculator({ loan, onChange, onOpenAdvanced }: Props) {
         <div className="field-grid">
           <div className="field">
             <label htmlFor="simple-amount">Loan amount</label>
-            <input
+            <MoneyInput
               id="simple-amount"
-              inputMode="decimal"
               value={loan.amount}
-              onChange={(e) => {
-                const n = parseMoneyInput(e.target.value)
+              onValueChange={(n) => {
                 if (n != null) setAmount(n)
               }}
             />
@@ -151,19 +149,12 @@ export function SimpleCalculator({ loan, onChange, onOpenAdvanced }: Props) {
         </div>
         <div className="field" style={{ marginTop: '0.7rem' }}>
           <label htmlFor="simple-extra">Extra per repayment (optional)</label>
-          <input
+          <MoneyInput
             id="simple-extra"
-            inputMode="decimal"
-            value={extra || ''}
+            value={extra}
+            emptyWhenZero
             placeholder="0"
-            onChange={(e) => {
-              if (e.target.value.trim() === '') {
-                setExtra(0)
-                return
-              }
-              const n = parseMoneyInput(e.target.value)
-              if (n != null) setExtra(n)
-            }}
+            onValueChange={(n) => setExtra(n ?? 0)}
           />
         </div>
 
