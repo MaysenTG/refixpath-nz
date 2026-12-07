@@ -210,7 +210,7 @@ export function SimpleCalculator({ loan, onChange, onOpenAdvanced }: Props) {
               <div>
                 <dt>Paid off in</dt>
                 <dd>
-                  {payoff ? formatTerm(payoff.years, payoff.months) : '—'}
+                  {payoff ? formatTerm(payoff.years, payoff.months) : '-'}
                   {result.schedule.length > 0 && (
                     <span className="hint">
                       {' '}

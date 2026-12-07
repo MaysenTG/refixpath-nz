@@ -267,7 +267,7 @@ export function simulatePortion(
           const prevRate = state.rate
           const rollPeriods = termPeriods(product, frequency)
           if (rollPeriods > periodsLeft) {
-            note = 'term longer than years left — repayment uses years left'
+            note = 'term longer than years left: repayment uses years left'
             state.notes.push(note)
             event = 'term-capped'
           }
@@ -321,7 +321,7 @@ export function simulatePortion(
       // Capitalise unpaid interest
       capitalised = true
       event = event ?? 'interest-capitalised'
-      note = (note ? note + '; ' : '') + 'payment below interest — unpaid interest capitalised'
+      note = (note ? note + '; ' : '') + 'payment below interest: unpaid interest capitalised'
     }
 
     // Last payment / clear: if this payment would leave a tiny balance that

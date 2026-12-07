@@ -11,7 +11,7 @@ export function buildCsvExport(opts: {
   const { pathName, horizonYears, frequency, strategies } = opts
   const lines: string[] = []
 
-  lines.push(`# RefixPath NZ export — Estimate only. ${DISCLAIMER_SHORT.replace(/\n/g, ' ')}`)
+  lines.push(`# RefixPath NZ export. Estimate only. ${DISCLAIMER_SHORT.replace(/\n/g, ' ')}`)
   lines.push(`# Path: ${pathName}; Horizon: ${horizonYears} years; Frequency: ${frequency}`)
   lines.push('')
   lines.push('## Comparison summary')

@@ -4,15 +4,15 @@ Client-side New Zealand mortgage repayment calculator. Enter a loan (including s
 
 Nothing you type leaves the browser. No sign-up, no backend, no cookies required.
 
-**Not financial advice.** Results are estimates — see the in-app disclaimer.
+**Not financial advice.** Results are estimates; see the in-app disclaimer.
 
 ## Features
 
-- **Simple mode** (default): amount, rate, term and frequency — like a typical bank / Sorted calculator, with optional extra repayments
+- **Simple mode** (default): amount, rate, term and frequency, like a typical bank / Sorted calculator, with optional extra repayments
 - **Advanced mode**: splits, rate paths and strategy comparison
 - Weekly / fortnightly / monthly repayments (true frequency, not half-monthly)
 - Up to five split portions (fixed or floating) with roll-to terms
-- Rate paths: Flat, Rising, Falling, Custom — applied at each refix
+- Rate paths: Flat, Rising, Falling, Custom, applied at each refix
 - Side-by-side strategy comparison (total interest, repayment range, horizon balance, payoff)
 - Regular extras and dated lump sums
 - Charts (repayment, balance, cumulative interest) with data-table alternatives
@@ -20,7 +20,7 @@ Nothing you type leaves the browser. No sign-up, no backend, no cookies required
 - Shareable URL hash state and CSV export
 - Editable dated rate snapshot (7 December 2026)
 
-Full product spec: [docs/spec.md](docs/spec.md)
+Design direction: [DESIGN.md](DESIGN.md). Full product spec: [docs/spec.md](docs/spec.md).
 
 ## Stack
 
@@ -52,7 +52,7 @@ Outputs a static site to `dist/`. Suitable for Cloudflare Pages with:
 - **Build command:** `npm run build`
 - **Output directory:** `dist`
 
-No SPA `_redirects` file is needed — the app is a single page with hash-based state (no client router).
+No SPA `_redirects` file is needed: the app is a single page with hash-based state (no client router).
 
 ## Deploy note
 

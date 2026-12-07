@@ -17,6 +17,7 @@ const DASHES = ['0', '6 4', '2 3', '8 3 2 3']
 interface Props {
   results: StrategyResult[]
   reducedMotion: boolean
+  emptyReason?: string
 }
 
 function mergeSeries(
@@ -113,7 +114,7 @@ function ChartBlock({
                       <td key={r.id}>
                         {typeof row[r.name] === 'number'
                           ? formatMoney(row[r.name] as number)
-                          : '—'}
+                          : '-'}
                       </td>
                     ))}
                   </tr>
@@ -126,8 +127,15 @@ function ChartBlock({
   )
 }
 
-export function Charts({ results, reducedMotion }: Props) {
-  if (results.length === 0) return null
+export function Charts({ results, reducedMotion, emptyReason }: Props) {
+  if (results.length === 0) {
+    return (
+      <p className="empty-state" role="status">
+        {emptyReason ??
+          'No chart data yet. Once strategies simulate, repayment, balance and interest lines appear here.'}
+      </p>
+    )
+  }
   return (
     <div className="stack">
       <ChartBlock

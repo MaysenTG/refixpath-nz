@@ -255,9 +255,9 @@ export default function App() {
   async function copyLink() {
     try {
       await navigator.clipboard.writeText(window.location.href)
-      setToast('Link copied — share it to restore this scenario.')
+      setToast('Link copied. Share it to restore this scenario.')
     } catch {
-      setToast('Could not copy automatically — copy the address bar instead.')
+      setToast('Could not copy automatically. Copy the address bar instead.')
     }
   }
 
@@ -290,7 +290,7 @@ export default function App() {
           <h1 className="brand-name">RefixPath NZ</h1>
           <p className="brand-tag">
             {mode === 'simple'
-              ? 'NZ mortgage repayment calculator — amount, rate and term.'
+              ? 'NZ mortgage repayment calculator: amount, rate and term.'
               : 'Split loans, refixes and rate paths over time.'}
           </p>
         </div>
@@ -355,6 +355,7 @@ export default function App() {
         </div>
       </header>
 
+      <main id="main">
       {mode === 'simple' ? (
         <SimpleCalculator
           loan={loan}
@@ -519,7 +520,7 @@ export default function App() {
             <p className="panel-lead">
               This is a story you chose, not a prediction. Applied at every refix.
             </p>
-            <div className="path-tabs" role="tablist" aria-label="Rate path">
+            <div className="path-tabs" role="radiogroup" aria-label="Rate path">
               {([
                 ['flat', 'Flat'],
                 ['rising', 'Rising'],
@@ -529,8 +530,8 @@ export default function App() {
                 <button
                   key={kind}
                   type="button"
-                  role="tab"
-                  aria-pressed={loan.path.kind === kind}
+                  role="radio"
+                  aria-checked={loan.path.kind === kind}
                   onClick={() =>
                     updateLoan({
                       path: {
@@ -790,21 +791,23 @@ export default function App() {
             </div>
             {!canCompare && (
               <p className="error-text" role="alert">
-                Fix the inputs above before comparing — portions must sum to the loan.
+                Fix the inputs above before comparing: portions must sum to the loan.
               </p>
             )}
           </div>
 
-          <div className="panel">
+          <div className="panel panel--focus">
             <h2>Comparison</h2>
             <p className="panel-lead">
-              <span className="estimate-label">Estimate only</span> — lowest horizon interest and
-              lowest peak repayment are labelled separately. Nothing here is a recommendation.
+              <span className="estimate-label">Estimate only.</span>{' '}
+              Lowest horizon interest and lowest peak repayment are labelled separately.
+              Nothing here is a recommendation.
             </p>
             <ComparisonTable
               results={results}
               horizonYears={loan.horizonYears ?? 5}
               frequency={loan.frequency}
+              blocked={!canCompare}
             />
             <p className="hint" style={{ marginTop: '0.65rem' }}>
               {DISCLAIMER_SHORT}
@@ -812,15 +815,34 @@ export default function App() {
             <p className="hint">{ROUNDING_NOTE}</p>
           </div>
 
-          <div className="panel">
+          <div className="panel panel--charts">
             <h2>Charts</h2>
-            <Charts results={results} reducedMotion={reducedMotion} />
+            <p className="panel-lead">
+              How repayments, balance and interest move under the same path.
+            </p>
+            <Charts
+              results={results}
+              reducedMotion={reducedMotion}
+              emptyReason={
+                !canCompare
+                  ? 'Fix portion totals so they sum to the loan, then charts will appear here.'
+                  : 'Run a comparison to see repayment, balance and interest over time.'
+              }
+            />
           </div>
 
-          <div className="panel">
+          <div className="panel panel--dense">
             <h2>Amortisation</h2>
             <p className="panel-lead">One year at a time so the table stays usable.</p>
-            <AmortisationTable results={results} frequency={loan.frequency} />
+            <AmortisationTable
+              results={results}
+              frequency={loan.frequency}
+              emptyReason={
+                !canCompare
+                  ? 'Fix portion totals so they sum to the loan, then the schedule will appear here.'
+                  : 'No schedule yet. Adjust the loan so strategies can be simulated.'
+              }
+            />
           </div>
 
           <aside className="disclaimer" aria-label="Disclaimer">
@@ -840,6 +862,7 @@ export default function App() {
           <p>{DISCLAIMER_SHORT}</p>
         </aside>
       )}
+      </main>
 
       <p className="footer-note">
         RefixPath NZ runs entirely in your browser. Nothing you type is sent to a server.

@@ -123,11 +123,11 @@ export function toSimpleLoan(loan: LoanInput): LoanInput {
 }
 
 export const DISCLAIMER_SHORT =
-  'Not financial advice. Estimates only — banks usually calculate interest daily, so schedules can differ by a few dollars.'
+  'Not financial advice. Estimates only: banks usually calculate interest daily, so schedules can differ by a few dollars.'
 
 export const DISCLAIMER_FULL = `Not financial advice. RefixPath NZ is a calculator for exploring numbers. It is not financial advice under the Financial Markets Conduct Act 2013, and it is not a quote or an offer of credit. It is not a Financial Advice Provider.
 
-Results are estimates. New Zealand banks usually calculate interest daily (typically balance × rate ÷ 365) and charge it monthly, and they may round differently, so a bank schedule can differ by a few dollars. Fees, low-equity margins, insurance and taxes are not included. Fixed portions often limit extra repayments; leaving a fixed rate early can trigger a break fee — this tool does not estimate those.
+Results are estimates. New Zealand banks usually calculate interest daily (typically balance × rate ÷ 365) and charge it monthly, and they may round differently, so a bank schedule can differ by a few dollars. Fees, low-equity margins, insurance and taxes are not included. Fixed portions often limit extra repayments; leaving a fixed rate early can trigger a break fee. This tool does not estimate those.
 
 The rate paths are stories you choose, not forecasts. Advertised rates shown as defaults were a snapshot dated 7 December 2026 and may already be out of date; type the rate your lender has quoted. Confirm every figure with your bank or a licensed financial adviser before you decide.`
 

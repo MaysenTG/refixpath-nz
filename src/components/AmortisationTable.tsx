@@ -5,9 +5,10 @@ import { formatMoney, formatNzDate, formatRate, paymentsPerYear } from '../engin
 interface Props {
   results: StrategyResult[]
   frequency: Frequency
+  emptyReason?: string
 }
 
-export function AmortisationTable({ results, frequency }: Props) {
+export function AmortisationTable({ results, frequency, emptyReason }: Props) {
   const [strategyId, setStrategyId] = useState(results[0]?.id ?? '')
   const active = results.find((r) => r.id === strategyId) ?? results[0]
   const ppy = paymentsPerYear(frequency)
@@ -20,7 +21,14 @@ export function AmortisationTable({ results, frequency }: Props) {
   const [year, setYear] = useState(1)
   const [portionId, setPortionId] = useState('all')
 
-  if (!active) return null
+  if (!active) {
+    return (
+      <p className="empty-state" role="status">
+        {emptyReason ??
+          'No amortisation rows yet. When a strategy simulates, pick a year and portion to inspect the schedule.'}
+      </p>
+    )
+  }
 
   const portions = active.portions
   const startPeriod = (year - 1) * ppy + 1
@@ -116,7 +124,7 @@ export function AmortisationTable({ results, frequency }: Props) {
                 <td>{formatMoney(r.principal)}</td>
                 <td>{formatMoney(r.closingBalance)}</td>
                 <td>
-                  {r.event ? <span className="event-tag">{r.event}</span> : '—'}
+                  {r.event ? <span className="event-tag">{r.event}</span> : '-'}
                 </td>
               </tr>
             ))}

@@ -6,20 +6,26 @@ interface Props {
   results: StrategyResult[]
   horizonYears: number
   frequency: Frequency
+  blocked?: boolean
 }
 
-function payoffLabel(
-  r: StrategyResult,
-  frequency: Frequency,
-): string {
+function payoffLabel(r: StrategyResult, frequency: Frequency): string {
   if (r.payoffDate) return formatNzDate(r.payoffDate)
   if (r.leftoverBalance > 0) return `Leftover ${formatMoney(r.leftoverBalance)}`
   const termLeft = periodsToYearsMonths(r.periods, frequency)
   return formatTerm(termLeft.years, termLeft.months)
 }
 
-export function ComparisonTable({ results, horizonYears, frequency }: Props) {
-  if (results.length === 0) return null
+export function ComparisonTable({ results, horizonYears, frequency, blocked }: Props) {
+  if (results.length === 0) {
+    return (
+      <p className="empty-state" role="status">
+        {blocked
+          ? 'Comparison is waiting on valid inputs. Make portions sum to the loan amount (within $0.01), then the table will fill in.'
+          : 'No strategies to compare yet. Add or refresh strategies from your loan structure.'}
+      </p>
+    )
+  }
 
   const lowestInterest = Math.min(...results.map((r) => r.totalInterestHorizon))
   const lowestPeak = Math.min(...results.map((r) => r.repaymentMax))

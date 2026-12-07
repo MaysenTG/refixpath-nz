@@ -6,7 +6,7 @@
   --surface-2: #f3f7f4;
   --ink: #15231c;
   --ink-muted: #4a5c52;
-  --ink-faint: #7a8c82;
+  --ink-faint: #4f5e57;
   --brand: #0f4c3a;
   --brand-strong: #0a372a;
   --brand-soft: #d7ebe2;
@@ -39,6 +39,7 @@ html {
   text-size-adjust: 100%;
 }
 
+/* Background washes: NZ paper-desk atmosphere; separate page plane from panel surfaces (DESIGN.md). */
 body {
   margin: 0;
   min-width: 320px;

@@ -275,9 +275,33 @@
   background: var(--surface);
   border: 1px solid var(--line);
   border-radius: var(--radius);
-  box-shadow: var(--shadow);
+  /* Flat by default; elevation marks primary result surfaces only (DESIGN.md / R-12). */
+  box-shadow: none;
   padding: 0.9rem 0.9rem 1rem;
   min-width: 0;
+}
+
+.panel--focus,
+.simple-results {
+  box-shadow: var(--shadow);
+}
+
+.panel--charts {
+  background: var(--surface-2);
+}
+
+.panel--dense {
+  border-style: dashed;
+}
+
+.empty-state {
+  margin: 0;
+  padding: 0.85rem 0.9rem;
+  border-radius: var(--radius-sm);
+  background: var(--surface-2);
+  border: 1px dashed var(--line-strong);
+  color: var(--ink-muted);
+  font-size: 0.92rem;
 }
 
 .panel h2 {
@@ -436,6 +460,7 @@
   color: var(--ink-muted);
 }
 
+.path-tabs button[aria-checked='true'],
 .path-tabs button[aria-pressed='true'] {
   background: var(--brand-soft);
   border-color: var(--brand);
