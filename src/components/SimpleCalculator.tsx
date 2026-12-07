@@ -1,6 +1,5 @@
 import { useMemo } from 'react'
 import {
-  DISCLAIMER_SHORT,
   formatMoney,
   formatNzDate,
   formatRate,
@@ -90,7 +89,7 @@ export function SimpleCalculator({ loan, onChange, onOpenAdvanced }: Props) {
 
   return (
     <div className="simple-layout">
-      <section className="panel simple-inputs" aria-label="Loan inputs">
+      <section className="panel panel--sheet simple-inputs" aria-label="Loan inputs">
         <h2>Your loan</h2>
         <p className="panel-lead">
           Same idea as a bank calculator: one rate held for the whole term.
@@ -182,9 +181,9 @@ export function SimpleCalculator({ loan, onChange, onOpenAdvanced }: Props) {
         )}
       </section>
 
-      <section className="panel simple-results" aria-label="Repayment results">
+      <section className="simple-results" aria-label="Repayment results">
         <p className="estimate-label">Estimate only</p>
-        <h2>Your repayment</h2>
+        <h2 className="simple-results-title">Your repayment</h2>
 
         {result ? (
           <>
@@ -193,8 +192,8 @@ export function SimpleCalculator({ loan, onChange, onOpenAdvanced }: Props) {
               <span className="simple-repay-freq">{frequencyLabel(loan.frequency)}</span>
             </p>
             {extra > 0 && (
-              <p className="hint">
-                Plus {formatMoney(extra)} extra each repayment → finishes sooner.
+              <p className="simple-results-note">
+                Plus {formatMoney(extra)} extra each repayment finishes sooner.
               </p>
             )}
 
@@ -212,7 +211,7 @@ export function SimpleCalculator({ loan, onChange, onOpenAdvanced }: Props) {
                 <dd>
                   {payoff ? formatTerm(payoff.years, payoff.months) : '-'}
                   {result.schedule.length > 0 && (
-                    <span className="hint">
+                    <span className="simple-results-note">
                       {' '}
                       ({formatNzDate(result.schedule[result.schedule.length - 1]!.date)})
                     </span>
@@ -224,10 +223,6 @@ export function SimpleCalculator({ loan, onChange, onOpenAdvanced }: Props) {
                 <dd>{formatRate(rate)} held for the full term</dd>
               </div>
             </dl>
-
-            <p className="hint" style={{ marginTop: '0.85rem' }}>
-              {DISCLAIMER_SHORT}
-            </p>
           </>
         ) : (
           <p className="error-text" role="alert">
@@ -239,7 +234,7 @@ export function SimpleCalculator({ loan, onChange, onOpenAdvanced }: Props) {
           <p>
             Want to model splits, refixes, or rising and falling rates over time?
           </p>
-          <button type="button" className="btn btn-primary" onClick={onOpenAdvanced}>
+          <button type="button" className="btn btn-on-brand" onClick={onOpenAdvanced}>
             Open advanced mode
           </button>
         </div>

@@ -85,6 +85,7 @@ export function ComparisonTable({ results, horizonYears, frequency, blocked }: P
         })}
       </div>
 
+      <p className="table-scroll-hint">Swipe sideways to see every column.</p>
       <div className="table-wrap compare-table" role="region" aria-label="Strategy comparison table">
         <table>
           <caption className="sr-only">
@@ -107,19 +108,25 @@ export function ComparisonTable({ results, horizonYears, frequency, blocked }: P
               const isLowestPeak = r.repaymentMax === lowestPeak
               return (
                 <tr key={r.id}>
-                  <th scope="row">{r.name}</th>
+                  <th scope="row">
+                    <span className="compare-name">{r.name}</span>
+                    {(isLowestInterest || isLowestPeak) && (
+                      <span className="compare-card__badges">
+                        {isLowestInterest && (
+                          <span className="badge badge-ok">lowest interest</span>
+                        )}
+                        {isLowestPeak && (
+                          <span className="badge badge-peak">lowest peak</span>
+                        )}
+                      </span>
+                    )}
+                  </th>
                   <td>{formatMoney(r.startingRepayment)}</td>
                   <td>
                     {formatMoney(r.repaymentMin)} – {formatMoney(r.repaymentMax)}
-                    {isLowestPeak && (
-                      <span className="badge badge-peak">lowest peak repayment</span>
-                    )}
                   </td>
                   <td className={isLowestInterest ? 'hl-interest' : undefined}>
                     {formatMoney(r.totalInterestHorizon)}
-                    {isLowestInterest && (
-                      <span className="badge badge-ok">lowest interest</span>
-                    )}
                   </td>
                   <td>{formatMoney(r.balanceAtHorizon)}</td>
                   <td>{formatMoney(r.totalInterestFull)}</td>

@@ -287,12 +287,19 @@ export default function App() {
     <div className={`app-shell app-shell--${mode}`}>
       <header className="topbar">
         <div className="brand">
-          <h1 className="brand-name">RefixPath NZ</h1>
-          <p className="brand-tag">
-            {mode === 'simple'
-              ? 'NZ mortgage repayment calculator: amount, rate and term.'
-              : 'Split loans, refixes and rate paths over time.'}
+          <p className="brand-mark" aria-hidden="true">
+            <span />
+            <span />
+            <span />
           </p>
+          <div className="brand-copy">
+            <h1 className="brand-name">RefixPath NZ</h1>
+            <p className="brand-tag">
+              {mode === 'simple'
+                ? 'NZ mortgage repayment calculator: amount, rate and term.'
+                : 'Split loans, refixes and rate paths over time.'}
+            </p>
+          </div>
         </div>
         <div
           className="mode-toggle"
@@ -376,7 +383,7 @@ export default function App() {
 
       <div className="layout">
         <section id="inputs" className="inputs-col" aria-label="Loan inputs" tabIndex={-1}>
-          <div className="panel">
+          <div className="panel panel--sheet">
             <h2>Your loan</h2>
             <p className="panel-lead">
               Amounts in NZD. Start date labels the schedule and lump-sum dates.
@@ -467,7 +474,7 @@ export default function App() {
             </div>
           </div>
 
-          <div className="panel">
+          <div className="panel panel--sheet">
             <h2>Portions</h2>
             <p className="panel-lead">
               Up to five splits. Fixed portions roll into the chosen term at each expiry.
@@ -515,7 +522,7 @@ export default function App() {
             )}
           </div>
 
-          <div className="panel">
+          <div className="panel panel--sheet">
             <h2>Rate path</h2>
             <p className="panel-lead">
               This is a story you chose, not a prediction. Applied at every refix.
@@ -608,7 +615,7 @@ export default function App() {
             )}
           </div>
 
-          <div className="panel">
+          <div className="panel panel--sheet">
             <h2>Extras</h2>
             <p className="panel-lead">
               Fixed portions usually cap extra repayments (often around 5% of the balance a
@@ -679,7 +686,7 @@ export default function App() {
             </label>
           </div>
 
-          <div className="panel">
+          <div className="panel panel--sheet">
             <h2>Options</h2>
             <label className="checkbox-row">
               <span className="checkbox-hit">
@@ -711,7 +718,26 @@ export default function App() {
         </section>
 
         <section id="results" className="results-col" aria-label="Results" tabIndex={-1}>
-          <div className="panel">
+          <div className="panel panel--focus">
+            <h2>Comparison</h2>
+            <p className="panel-lead">
+              <span className="estimate-label">Estimate only.</span>{' '}
+              Lowest horizon interest and lowest peak repayment are labelled separately.
+              Nothing here is a recommendation.
+            </p>
+            <ComparisonTable
+              results={results}
+              horizonYears={loan.horizonYears ?? 5}
+              frequency={loan.frequency}
+              blocked={!canCompare}
+            />
+            <p className="hint" style={{ marginTop: '0.65rem' }}>
+              {DISCLAIMER_SHORT}
+            </p>
+            <p className="hint">{ROUNDING_NOTE}</p>
+          </div>
+
+          <div className="panel panel--sheet panel--strategies">
             <h2>Strategies</h2>
             <p className="panel-lead">
               Same loan and path, different structures. Editing a strategy does not overwrite
@@ -743,9 +769,9 @@ export default function App() {
                 Add custom copy
               </button>
             </div>
-            <div className="stack" style={{ marginTop: '0.75rem' }}>
+            <div className="stack strategy-list" style={{ marginTop: '0.75rem' }}>
               {strategies.map((s) => (
-                <div key={s.id} className="portion-card">
+                <div key={s.id} className="strategy-row">
                   <div className="portion-head">
                     <label className="sr-only" htmlFor={`strat-name-${s.id}`}>
                       Strategy name
@@ -794,25 +820,6 @@ export default function App() {
                 Fix the inputs above before comparing: portions must sum to the loan.
               </p>
             )}
-          </div>
-
-          <div className="panel panel--focus">
-            <h2>Comparison</h2>
-            <p className="panel-lead">
-              <span className="estimate-label">Estimate only.</span>{' '}
-              Lowest horizon interest and lowest peak repayment are labelled separately.
-              Nothing here is a recommendation.
-            </p>
-            <ComparisonTable
-              results={results}
-              horizonYears={loan.horizonYears ?? 5}
-              frequency={loan.frequency}
-              blocked={!canCompare}
-            />
-            <p className="hint" style={{ marginTop: '0.65rem' }}>
-              {DISCLAIMER_SHORT}
-            </p>
-            <p className="hint">{ROUNDING_NOTE}</p>
           </div>
 
           <div className="panel panel--charts">

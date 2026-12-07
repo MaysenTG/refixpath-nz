@@ -15,12 +15,13 @@ Reading this as: a New Zealand home-loan calculator for ordinary borrowers, in a
 ## Atmosphere
 
 - Soft radial washes on the page background mark “NZ paper desk” atmosphere and separate the app from flat sterile white. They are hierarchy (page vs surface), not decoration for its own sake.
-- Panels sit mostly flat; a light shadow is reserved for primary result surfaces so elevation means “read this”.
+- Three surface roles: (1) open worksheet for inputs, (2) forest-green answer plane for the Simple repayment, (3) elevated white sheet for Advanced comparison. Elevation means “read this”, not “every box is a card”.
+- Brand mark (three stepped bars) signals rate paths / refix ladders without a logo illustration.
 
 ## Rhythm
 
-- Simple mode: two clear blocks (result, then inputs on phone; inputs | result on wider screens).
-- Advanced mode: shared panel chrome, but comparison / charts / amortisation each keep a distinct job and density so the page is not one repeated card template.
+- Simple mode: repayment answer plane first on phone; on wider screens the green result plane outweighs the quieter input worksheet.
+- Advanced mode: Comparison first (the answer), then Strategies as a sheet list, Charts on a tinted surface, Amortisation as a dashed dense schedule. Inputs stay open worksheets, not twin cards.
 
 ## Motion
 
