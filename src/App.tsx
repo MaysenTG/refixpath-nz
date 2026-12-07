@@ -3,6 +3,7 @@ import './App.css'
 import { AmortisationTable } from './components/AmortisationTable'
 import { Charts } from './components/Charts'
 import { ComparisonTable } from './components/ComparisonTable'
+import { MoneyInput } from './components/MoneyInput'
 import { SimpleCalculator } from './components/SimpleCalculator'
 import {
   DISCLAIMER_FULL,
@@ -20,7 +21,6 @@ import {
   exampleLoan,
   formatMoney,
   formatRate,
-  parseMoneyInput,
   parseRateInput,
   portionsSumOk,
   previewRate,
@@ -391,12 +391,10 @@ export default function App() {
             <div className="field-grid">
               <div className="field">
                 <label htmlFor="loan-amount">Loan amount</label>
-                <input
+                <MoneyInput
                   id="loan-amount"
-                  inputMode="decimal"
                   value={loan.amount}
-                  onChange={(e) => {
-                    const n = parseMoneyInput(e.target.value)
+                  onValueChange={(n) => {
                     if (n != null) updateLoan({ amount: n })
                   }}
                 />
@@ -436,19 +434,12 @@ export default function App() {
                 <label htmlFor="current-repay">
                   Current regular repayment (optional)
                 </label>
-                <input
+                <MoneyInput
                   id="current-repay"
-                  inputMode="decimal"
                   placeholder="Leave blank to use the minimum"
-                  value={loan.currentRepayment ?? ''}
-                  onChange={(e) => {
-                    if (e.target.value.trim() === '') {
-                      updateLoan({ currentRepayment: null })
-                      return
-                    }
-                    const n = parseMoneyInput(e.target.value)
-                    if (n != null) updateLoan({ currentRepayment: n })
-                  }}
+                  value={loan.currentRepayment}
+                  emptyWhenZero
+                  onValueChange={(n) => updateLoan({ currentRepayment: n })}
                 />
               </div>
             </div>
@@ -625,19 +616,18 @@ export default function App() {
             <div className="field-grid">
               <div className="field">
                 <label htmlFor="extra-amount">Extra per repayment</label>
-                <input
+                <MoneyInput
                   id="extra-amount"
-                  inputMode="decimal"
                   value={loan.extras?.amount ?? 0}
-                  onChange={(e) => {
-                    const n = parseMoneyInput(e.target.value) ?? 0
+                  emptyWhenZero
+                  onValueChange={(n) =>
                     updateLoan({
                       extras: {
-                        amount: n,
+                        amount: n ?? 0,
                         target: loan.extras?.target ?? 'first-floating',
                       },
                     })
-                  }}
+                  }
                 />
               </div>
               <div className="field">
@@ -927,12 +917,10 @@ function PortionEditor({
         </div>
         <div className="field">
           <label htmlFor={`${portion.id}-amount`}>Amount</label>
-          <input
+          <MoneyInput
             id={`${portion.id}-amount`}
-            inputMode="decimal"
             value={portion.amount}
-            onChange={(e) => {
-              const n = parseMoneyInput(e.target.value)
+            onValueChange={(n) => {
               if (n != null) onChange({ amount: n })
             }}
           />
@@ -1041,12 +1029,10 @@ function LumpEditor({
           </div>
           <div className="field">
             <label htmlFor={`${lump.id}-amount`}>Amount</label>
-            <input
+            <MoneyInput
               id={`${lump.id}-amount`}
-              inputMode="decimal"
               value={lump.amount}
-              onChange={(e) => {
-                const n = parseMoneyInput(e.target.value)
+              onValueChange={(n) => {
                 if (n != null) {
                   onChange(
                     lumps.map((l) => (l.id === lump.id ? { ...l, amount: n } : l)),
