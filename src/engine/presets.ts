@@ -79,11 +79,15 @@ export function strategyFromPortions(
   id: string,
   name: string,
   portions: PortionInput[],
+  opts?: { preserveIds?: boolean },
 ): StrategyDefinition {
   return {
     id,
     name,
-    portions: portions.map((p) => ({ ...p, id: uid('p') })),
+    portions: portions.map((p) => ({
+      ...p,
+      id: opts?.preserveIds ? p.id : uid('p'),
+    })),
   }
 }
 
@@ -96,6 +100,7 @@ export function defaultStrategies(
     strategyAllTerm('all-1y', 'All 1-year', loanAmount, '1y', rates),
     strategyAllTerm('all-2y', 'All 2-year', loanAmount, '2y', rates),
     strategyAllTerm('all-3y', 'All 3-year', loanAmount, '3y', rates),
-    strategyFromPortions('yours', 'Your structure', yourPortions),
+    // Keep portion ids so loan lump sums still match Your structure.
+    strategyFromPortions('yours', 'Your structure', yourPortions, { preserveIds: true }),
   ]
 }
