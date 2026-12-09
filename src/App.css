@@ -1107,12 +1107,6 @@ th {
   color: var(--ink-muted);
 }
 
-.chart-inspect {
-  display: grid;
-  gap: 0.65rem;
-  min-width: 0;
-}
-
 .chart-frame {
   width: 100%;
   height: 220px;
@@ -1122,63 +1116,98 @@ th {
   border-radius: var(--radius-sm);
   padding: 0.5rem 0.15rem 0.15rem;
   overflow: hidden;
-  cursor: crosshair;
+  cursor: context-menu;
+  user-select: none;
+  -webkit-user-select: none;
+  touch-action: manipulation;
 }
 
-.chart-point-detail--side {
-  display: none;
-}
-
-.chart-point-detail__card {
+.chart-context-menu {
+  position: fixed;
+  z-index: 70;
+  width: min(18.5rem, calc(100vw - 1rem));
+  max-height: min(70dvh, 26rem);
+  overflow: auto;
   background: var(--surface);
   border: 1px solid var(--line-strong);
   border-radius: var(--radius-sm);
-  padding: 0.85rem 0.9rem;
-  min-width: 0;
+  box-shadow: 0 14px 36px rgba(10, 55, 42, 0.22);
+  padding: 0.7rem 0.75rem 0.8rem;
 }
 
-.chart-point-detail__head {
+.chart-context-menu__head {
   display: flex;
   align-items: center;
   justify-content: space-between;
-  gap: 0.5rem;
-  margin-bottom: 0.35rem;
+  gap: 0.45rem;
+  margin-bottom: 0.55rem;
 }
 
-.chart-point-detail__head h4 {
+.chart-context-menu__head h4 {
   margin: 0;
   font-family: var(--font-display);
-  font-size: 1.05rem;
+  font-size: 1rem;
   color: var(--brand-strong);
+  line-height: 1.2;
 }
 
-.chart-point-detail__close {
+.chart-context-menu__close {
   flex: 0 0 auto;
-  min-height: 44px;
-  padding-inline: 0.75rem;
+  min-height: 40px;
+  padding-inline: 0.6rem;
 }
 
-.chart-point-detail__meta {
-  margin: 0 0 0.65rem;
-  font-size: 0.84rem;
+.chart-context-menu__date {
+  display: grid;
+  gap: 0.3rem;
+  margin-bottom: 0.45rem;
+  font-size: 0.8rem;
+  font-weight: 600;
   color: var(--ink-muted);
 }
 
-.chart-point-detail__hint {
-  margin: 0;
+.chart-context-menu__date-controls {
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr) auto;
+  gap: 0.25rem;
+  align-items: center;
+}
+
+.chart-context-menu__date-controls .btn {
+  min-width: 40px;
+  min-height: 40px;
+  padding: 0;
+  font-size: 1.25rem;
+  line-height: 1;
+}
+
+.chart-context-menu__date-controls input[type='date'] {
+  width: 100%;
+  min-height: 40px;
+  border: 1px solid var(--line-strong);
+  border-radius: 6px;
+  background: #fff;
+  padding: 0.35rem 0.45rem;
+  font: inherit;
   font-size: 0.9rem;
+  color: var(--ink);
+}
+
+.chart-context-menu__meta {
+  margin: 0 0 0.55rem;
+  font-size: 0.8rem;
   color: var(--ink-muted);
 }
 
-.chart-point-detail__list {
+.chart-context-menu__list {
   list-style: none;
   margin: 0;
   padding: 0;
   display: grid;
-  gap: 0.45rem;
+  gap: 0.35rem;
 }
 
-.chart-point-detail__list li {
+.chart-context-menu__list li {
   display: grid;
   grid-template-columns: auto minmax(0, 1fr) auto;
   gap: 0.45rem;
@@ -1187,81 +1216,28 @@ th {
   border-top: 1px solid var(--line);
 }
 
-.chart-point-detail__list li:first-child {
+.chart-context-menu__list li:first-child {
   border-top: 0;
   padding-top: 0;
 }
 
-.chart-point-detail__swatch {
+.chart-context-menu__swatch {
   width: 0.65rem;
   height: 0.65rem;
   border-radius: 999px;
 }
 
-.chart-point-detail__name {
-  font-size: 0.88rem;
+.chart-context-menu__name {
+  font-size: 0.86rem;
   font-weight: 600;
   color: var(--ink-muted);
   overflow-wrap: anywhere;
 }
 
-.chart-point-detail__value {
+.chart-context-menu__value {
   font-weight: 700;
   font-variant-numeric: tabular-nums;
-}
-
-/* Mobile: point detail as a centered popup over the page */
-.chart-point-popup {
-  position: fixed;
-  inset: 0;
-  z-index: 60;
-  display: grid;
-  place-items: center;
-  padding: max(0.85rem, env(safe-area-inset-top)) max(0.85rem, env(safe-area-inset-right))
-    max(0.85rem, env(safe-area-inset-bottom)) max(0.85rem, env(safe-area-inset-left));
-}
-
-.chart-point-popup__backdrop {
-  position: absolute;
-  inset: 0;
-  border: 0;
-  background: rgba(21, 35, 28, 0.45);
-  cursor: pointer;
-}
-
-.chart-point-popup__panel {
-  position: relative;
-  z-index: 1;
-  width: min(100%, 22rem);
-  max-height: min(70dvh, 28rem);
-  overflow: auto;
-}
-
-.chart-point-popup__panel .chart-point-detail__card {
-  box-shadow: 0 18px 40px rgba(10, 55, 42, 0.28);
-}
-
-@media (min-width: 900px) {
-  .chart-inspect {
-    grid-template-columns: minmax(0, 1fr) minmax(11rem, 13.5rem);
-    align-items: stretch;
-    gap: 0.75rem;
-  }
-
-  .chart-point-detail--side {
-    display: block;
-    min-width: 0;
-  }
-
-  .chart-point-detail--side .chart-point-detail__card {
-    height: 100%;
-    background: var(--surface-2);
-    border-style: solid;
-  }
-
-  .chart-point-popup {
-    display: none !important;
-  }
+  font-size: 0.9rem;
 }
 
 details.chart-data {
