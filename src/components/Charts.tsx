@@ -204,6 +204,7 @@ function ChartBlock({
       if (event.key === 'Escape') setMenu(null)
     }
     const onPointerDown = (event: PointerEvent) => {
+      if (event.button === 2) return
       if (menuRef.current?.contains(event.target as Node)) return
       setMenu(null)
     }
@@ -280,6 +281,15 @@ function ChartBlock({
               setHoverPeriod(Number(state.activeLabel))
             }}
             onMouseLeave={() => setHoverPeriod(null)}
+            onContextMenu={(state, event) => {
+              event.preventDefault()
+              const period =
+                state?.activeLabel != null
+                  ? Number(state.activeLabel)
+                  : resolvePeriod(event.clientX)
+              if (period == null || !Number.isFinite(period)) return
+              openMenu(period, event.clientX, event.clientY)
+            }}
           >
             <CartesianGrid stroke="#d5e0d9" strokeDasharray="3 3" />
             <XAxis dataKey="period" tick={{ fontSize: 12 }} interval="preserveStartEnd" />
