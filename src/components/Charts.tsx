@@ -349,7 +349,7 @@ function ChartBlock({
             <div className="chart-context-menu__date-controls">
               <button
                 type="button"
-                className="btn btn-ghost"
+                className="chart-context-menu__step"
                 aria-label="Earlier period"
                 disabled={periodIndex <= 0}
                 onClick={() => {
@@ -375,7 +375,7 @@ function ChartBlock({
               />
               <button
                 type="button"
-                className="btn btn-ghost"
+                className="chart-context-menu__step"
                 aria-label="Later period"
                 disabled={periodIndex < 0 || periodIndex >= data.length - 1}
                 onClick={() => {
