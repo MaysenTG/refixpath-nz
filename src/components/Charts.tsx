@@ -1,4 +1,4 @@
-import { useEffect, useId, useRef, useState, type RefObject } from 'react'
+import { useEffect, useId, useRef, useState } from 'react'
 import {
   CartesianGrid,
   Legend,
@@ -14,7 +14,7 @@ import { formatMoney, formatNzDate } from '../engine'
 
 const COLORS = ['#0f4c3a', '#c45c26', '#1f5f8b', '#7a3e6d']
 const DASHES = ['0', '6 4', '2 3', '8 3 2 3']
-const SIDE_BREAKPOINT = '(min-width: 900px)'
+const LONG_PRESS_MS = 480
 
 interface Props {
   results: StrategyResult[]
@@ -22,7 +22,11 @@ interface Props {
   emptyReason?: string
 }
 
-type SelectedPoint = {
+type ChartRow = Record<string, number | string>
+
+type MenuState = {
+  x: number
+  y: number
   period: number
   date: string
   values: { name: string; value: number; color: string }[]
@@ -32,7 +36,7 @@ function mergeSeries(
   results: StrategyResult[],
   key: 'repayment' | 'balance' | 'cumulativeInterest',
 ) {
-  const map = new Map<number, Record<string, number | string>>()
+  const map = new Map<number, ChartRow>()
   for (const r of results) {
     for (const point of r.repaymentSeries) {
       const row = map.get(point.period) ?? { period: point.period, date: point.date }
@@ -43,74 +47,56 @@ function mergeSeries(
   return [...map.values()].sort((a, b) => Number(a.period) - Number(b.period))
 }
 
-function useMediaQuery(query: string) {
-  const [matches, setMatches] = useState(() =>
-    typeof window !== 'undefined' ? window.matchMedia(query).matches : false,
-  )
+function useFineHover() {
+  const [fineHover, setFineHover] = useState(false)
   useEffect(() => {
-    const mq = window.matchMedia(query)
-    const sync = () => setMatches(mq.matches)
+    const mq = window.matchMedia('(hover: hover) and (pointer: fine)')
+    const sync = () => setFineHover(mq.matches)
     sync()
     mq.addEventListener('change', sync)
     return () => mq.removeEventListener('change', sync)
-  }, [query])
-  return matches
+  }, [])
+  return fineHover
 }
 
-function PointDetail({
-  title,
-  selected,
-  onClose,
-  headingId,
-  closeRef,
-  emptyHint,
-}: {
-  title: string
-  selected: SelectedPoint | null
-  onClose: () => void
-  headingId: string
-  closeRef?: RefObject<HTMLButtonElement | null>
-  emptyHint: string
-}) {
-  return (
-    <div className="chart-point-detail__card">
-      <div className="chart-point-detail__head">
-        <h4 id={headingId}>{selected ? `Period ${selected.period}` : 'Point detail'}</h4>
-        {selected && (
-          <button
-            ref={closeRef}
-            type="button"
-            className="btn btn-ghost chart-point-detail__close"
-            onClick={onClose}
-          >
-            Close
-          </button>
-        )}
-      </div>
-      {selected ? (
-        <>
-          <p className="chart-point-detail__meta">
-            {selected.date ? formatNzDate(selected.date) : 'Date unavailable'} · {title}
-          </p>
-          <ul className="chart-point-detail__list">
-            {selected.values.map((v) => (
-              <li key={v.name}>
-                <span
-                  className="chart-point-detail__swatch"
-                  style={{ background: v.color }}
-                  aria-hidden="true"
-                />
-                <span className="chart-point-detail__name">{v.name}</span>
-                <span className="chart-point-detail__value">{formatMoney(v.value)}</span>
-              </li>
-            ))}
-          </ul>
-        </>
-      ) : (
-        <p className="chart-point-detail__hint">{emptyHint}</p>
-      )}
-    </div>
-  )
+function valuesForRow(row: ChartRow, results: StrategyResult[]) {
+  return results
+    .map((r, i) => {
+      const raw = row[r.name]
+      if (typeof raw !== 'number') return null
+      return {
+        name: r.name,
+        value: raw,
+        color: COLORS[i % COLORS.length]!,
+      }
+    })
+    .filter((v): v is NonNullable<typeof v> => v != null)
+}
+
+function nearestRowByDate(data: ChartRow[], isoDate: string): ChartRow | null {
+  if (data.length === 0) return null
+  const target = Date.parse(isoDate)
+  if (!Number.isFinite(target)) return data[0] ?? null
+  let best = data[0]!
+  let bestDist = Math.abs(Date.parse(String(best.date)) - target)
+  for (const row of data) {
+    const dist = Math.abs(Date.parse(String(row.date)) - target)
+    if (dist < bestDist) {
+      best = row
+      bestDist = dist
+    }
+  }
+  return best
+}
+
+function clampMenuPosition(x: number, y: number, width: number, height: number) {
+  const pad = 8
+  const maxX = Math.max(pad, window.innerWidth - width - pad)
+  const maxY = Math.max(pad, window.innerHeight - height - pad)
+  return {
+    x: Math.min(Math.max(pad, x), maxX),
+    y: Math.min(Math.max(pad, y), maxY),
+  }
 }
 
 function ChartBlock({
@@ -127,60 +113,115 @@ function ChartBlock({
   const data = mergeSeries(results, dataKey)
   const step = Math.max(1, Math.floor(data.length / 180))
   const chartData = data.filter((_, i) => i % step === 0 || i === data.length - 1)
-  const sideLayout = useMediaQuery(SIDE_BREAKPOINT)
-  const fineHover = useMediaQuery('(hover: hover) and (pointer: fine)')
-  const [selected, setSelected] = useState<SelectedPoint | null>(null)
+  const fineHover = useFineHover()
+  const [hoverPeriod, setHoverPeriod] = useState<number | null>(null)
+  const [menu, setMenu] = useState<MenuState | null>(null)
   const headingId = useId()
-  const closeRef = useRef<HTMLButtonElement>(null)
+  const frameRef = useRef<HTMLDivElement>(null)
+  const menuRef = useRef<HTMLDivElement>(null)
+  const dateInputRef = useRef<HTMLInputElement>(null)
   const previouslyFocused = useRef<HTMLElement | null>(null)
+  const longPressTimer = useRef<number | null>(null)
+  const longPressOrigin = useRef<{ x: number; y: number } | null>(null)
+
+  const firstDate = String(data[0]?.date ?? '')
+  const lastDate = String(data[data.length - 1]?.date ?? '')
+
+  function buildMenu(period: number, x: number, y: number): MenuState | null {
+    const row = data.find((entry) => Number(entry.period) === period)
+    if (!row) return null
+    const values = valuesForRow(row, results)
+    if (values.length === 0) return null
+    return {
+      x,
+      y,
+      period,
+      date: String(row.date ?? ''),
+      values,
+    }
+  }
+
+  function periodFromClientX(clientX: number): number | null {
+    const frame = frameRef.current
+    if (!frame || chartData.length === 0) return null
+    const rect = frame.getBoundingClientRect()
+    const leftPad = 52
+    const rightPad = 10
+    const usable = Math.max(1, rect.width - leftPad - rightPad)
+    const ratio = Math.min(1, Math.max(0, (clientX - rect.left - leftPad) / usable))
+    const index = Math.round(ratio * (chartData.length - 1))
+    return Number(chartData[index]!.period)
+  }
+
+  function resolvePeriod(clientX: number): number | null {
+    // Prefer the pointer X so a stale hover period does not win over a right-click / long-press.
+    return periodFromClientX(clientX) ?? (hoverPeriod != null ? hoverPeriod : null)
+  }
+
+  function openMenu(period: number, clientX: number, clientY: number) {
+    const next = buildMenu(period, clientX, clientY)
+    if (!next) return
+    setMenu(next)
+  }
+
+  function updateMenuPeriod(period: number) {
+    setMenu((current) => {
+      if (!current) return current
+      const next = buildMenu(period, current.x, current.y)
+      return next ?? current
+    })
+  }
+
+  function clearLongPress() {
+    if (longPressTimer.current != null) {
+      window.clearTimeout(longPressTimer.current)
+      longPressTimer.current = null
+    }
+    longPressOrigin.current = null
+  }
+
+  const menuAnchor = menu ? `${Math.round(menu.x)}:${Math.round(menu.y)}` : null
 
   useEffect(() => {
-    if (!selected) return
+    if (!menuAnchor) return
 
     previouslyFocused.current = document.activeElement as HTMLElement | null
-    const frame = window.requestAnimationFrame(() => closeRef.current?.focus())
+    const frame = window.requestAnimationFrame(() => {
+      // preventScroll: focusing a fixed menu must not yank the page to the top on mobile.
+      dateInputRef.current?.focus({ preventScroll: true })
+      const node = menuRef.current
+      if (!node) return
+      const rect = node.getBoundingClientRect()
+      setMenu((current) => {
+        if (!current) return current
+        const clamped = clampMenuPosition(current.x, current.y, rect.width, rect.height)
+        if (clamped.x === current.x && clamped.y === current.y) return current
+        return { ...current, ...clamped }
+      })
+    })
 
     const onKey = (event: KeyboardEvent) => {
-      if (event.key === 'Escape') setSelected(null)
+      if (event.key === 'Escape') setMenu(null)
     }
-    window.addEventListener('keydown', onKey)
+    const onPointerDown = (event: PointerEvent) => {
+      if (menuRef.current?.contains(event.target as Node)) return
+      setMenu(null)
+    }
 
-    const prevOverflow = document.body.style.overflow
-    if (!sideLayout) document.body.style.overflow = 'hidden'
+    window.addEventListener('keydown', onKey)
+    window.addEventListener('pointerdown', onPointerDown)
 
     return () => {
       window.cancelAnimationFrame(frame)
       window.removeEventListener('keydown', onKey)
-      document.body.style.overflow = prevOverflow
+      window.removeEventListener('pointerdown', onPointerDown)
       previouslyFocused.current?.focus?.()
     }
-  }, [selected, sideLayout])
+  }, [menuAnchor])
 
-  function selectPeriod(period: number) {
-    const row = chartData.find((entry) => Number(entry.period) === period)
-    if (!row) return
-    const values = results
-      .map((r, i) => {
-        const raw = row[r.name]
-        if (typeof raw !== 'number') return null
-        return {
-          name: r.name,
-          value: raw,
-          color: COLORS[i % COLORS.length]!,
-        }
-      })
-      .filter((v): v is NonNullable<typeof v> => v != null)
-    if (values.length === 0) return
-    setSelected({
-      period,
-      date: String(row.date ?? ''),
-      values,
-    })
-  }
-
-  const emptyHint = sideLayout
-    ? 'Click a point on the chart to pin its values here.'
-    : 'Tap a point on the chart to open its values.'
+  const periodIndex = menu
+    ? data.findIndex((row) => Number(row.period) === menu.period)
+    : -1
 
   return (
     <div className="chart-block">
@@ -188,103 +229,174 @@ function ChartBlock({
       <h3 className="chart-block__title">{title}</h3>
       <p className="chart-block__hint">
         {fineHover
-          ? 'Hover for a quick read, or click a point to pin details beside the chart.'
-          : 'Tap a point on the chart to open its values.'}
+          ? 'Hover for a quick read. Right-click a point to open details and change the date.'
+          : 'Long-press a point to open details and change the date.'}
       </p>
 
-      <div className={`chart-inspect${selected ? ' chart-inspect--open' : ''}`}>
-        <div className="chart-frame" role="img" aria-label={title}>
-          <ResponsiveContainer width="100%" height="100%">
-            <LineChart
-              data={chartData}
-              margin={{ top: 8, right: 8, left: 0, bottom: 0 }}
-              onClick={(state) => {
-                if (state?.activeLabel == null) return
-                selectPeriod(Number(state.activeLabel))
-              }}
-            >
-              <CartesianGrid stroke="#d5e0d9" strokeDasharray="3 3" />
-              <XAxis dataKey="period" tick={{ fontSize: 12 }} interval="preserveStartEnd" />
-              <YAxis
-                tick={{ fontSize: 12 }}
-                tickFormatter={(v: number) =>
-                  v >= 1000 ? `$${(v / 1000).toFixed(0)}k` : `$${v}`
-                }
-                width={48}
-              />
-              {fineHover && !selected && (
-                <Tooltip
-                  formatter={(value) => formatMoney(Number(value ?? 0))}
-                  labelFormatter={(label) => `Period ${label}`}
-                />
-              )}
-              <Legend wrapperStyle={{ fontSize: 12 }} />
-              {results.map((r, i) => (
-                <Line
-                  key={r.id}
-                  type="monotone"
-                  dataKey={r.name}
-                  stroke={COLORS[i % COLORS.length]}
-                  strokeWidth={2}
-                  strokeDasharray={DASHES[i % DASHES.length]}
-                  dot={false}
-                  activeDot={{
-                    r: 5,
-                    onClick: (_event, payload) => {
-                      const period = Number(
-                        (payload as { payload?: { period?: number } })?.payload?.period,
-                      )
-                      if (!Number.isFinite(period)) return
-                      selectPeriod(period)
-                    },
-                  }}
-                  isAnimationActive={!reducedMotion}
-                />
-              ))}
-            </LineChart>
-          </ResponsiveContainer>
-        </div>
-
-        {sideLayout && (
-          <aside
-            className="chart-point-detail chart-point-detail--side"
-            aria-label={`${title} point detail`}
+      <div
+        ref={frameRef}
+        className="chart-frame"
+        role="img"
+        aria-label={title}
+        onContextMenu={(event) => {
+          event.preventDefault()
+          const period = resolvePeriod(event.clientX)
+          if (period == null || !Number.isFinite(period)) return
+          openMenu(period, event.clientX, event.clientY)
+        }}
+        onTouchStart={(event) => {
+          if (event.touches.length !== 1) return
+          const touch = event.touches[0]!
+          clearLongPress()
+          longPressOrigin.current = { x: touch.clientX, y: touch.clientY }
+          longPressTimer.current = window.setTimeout(() => {
+            const origin = longPressOrigin.current
+            if (!origin) return
+            const period = resolvePeriod(origin.x)
+            if (period == null) return
+            openMenu(period, origin.x, origin.y)
+          }, LONG_PRESS_MS)
+        }}
+        onTouchMove={(event) => {
+          const origin = longPressOrigin.current
+          const touch = event.touches[0]
+          if (!origin || !touch) return
+          if (
+            Math.abs(touch.clientX - origin.x) > 12 ||
+            Math.abs(touch.clientY - origin.y) > 12
+          ) {
+            clearLongPress()
+          }
+        }}
+        onTouchEnd={() => clearLongPress()}
+        onTouchCancel={() => clearLongPress()}
+      >
+        <ResponsiveContainer width="100%" height="100%">
+          <LineChart
+            data={chartData}
+            margin={{ top: 8, right: 8, left: 0, bottom: 0 }}
+            onMouseMove={(state) => {
+              if (state?.activeLabel == null) return
+              setHoverPeriod(Number(state.activeLabel))
+            }}
+            onMouseLeave={() => setHoverPeriod(null)}
           >
-            <PointDetail
-              title={title}
-              selected={selected}
-              onClose={() => setSelected(null)}
-              headingId={`${headingId}-side`}
-              closeRef={closeRef}
-              emptyHint={emptyHint}
+            <CartesianGrid stroke="#d5e0d9" strokeDasharray="3 3" />
+            <XAxis dataKey="period" tick={{ fontSize: 12 }} interval="preserveStartEnd" />
+            <YAxis
+              tick={{ fontSize: 12 }}
+              tickFormatter={(v: number) =>
+                v >= 1000 ? `$${(v / 1000).toFixed(0)}k` : `$${v}`
+              }
+              width={48}
             />
-          </aside>
-        )}
+            {fineHover && !menu && (
+              <Tooltip
+                formatter={(value) => formatMoney(Number(value ?? 0))}
+                labelFormatter={(label) => `Period ${label}`}
+              />
+            )}
+            <Legend wrapperStyle={{ fontSize: 12 }} />
+            {results.map((r, i) => (
+              <Line
+                key={r.id}
+                type="monotone"
+                dataKey={r.name}
+                stroke={COLORS[i % COLORS.length]}
+                strokeWidth={2}
+                strokeDasharray={DASHES[i % DASHES.length]}
+                dot={false}
+                activeDot={{ r: 5 }}
+                isAnimationActive={!reducedMotion}
+              />
+            ))}
+          </LineChart>
+        </ResponsiveContainer>
       </div>
 
-      {!sideLayout && selected && (
+      {menu && (
         <div
-          className="chart-point-popup"
+          ref={menuRef}
+          className="chart-context-menu"
           role="dialog"
           aria-modal="true"
-          aria-labelledby={`${headingId}-popup`}
+          aria-labelledby={headingId}
+          style={{ left: menu.x, top: menu.y }}
         >
-          <button
-            type="button"
-            className="chart-point-popup__backdrop"
-            aria-label="Dismiss point detail"
-            onClick={() => setSelected(null)}
-          />
-          <div className="chart-point-popup__panel">
-            <PointDetail
-              title={title}
-              selected={selected}
-              onClose={() => setSelected(null)}
-              headingId={`${headingId}-popup`}
-              closeRef={closeRef}
-              emptyHint={emptyHint}
-            />
+          <div className="chart-context-menu__head">
+            <h4 id={headingId}>{title}</h4>
+            <button
+              type="button"
+              className="btn btn-ghost chart-context-menu__close"
+              onClick={() => setMenu(null)}
+            >
+              Close
+            </button>
           </div>
+
+          <label className="chart-context-menu__date" htmlFor={`${headingId}-date`}>
+            <span>Date</span>
+            <div className="chart-context-menu__date-controls">
+              <button
+                type="button"
+                className="btn btn-ghost"
+                aria-label="Earlier period"
+                disabled={periodIndex <= 0}
+                onClick={() => {
+                  const prev = data[periodIndex - 1]
+                  if (!prev) return
+                  updateMenuPeriod(Number(prev.period))
+                }}
+              >
+                ‹
+              </button>
+              <input
+                ref={dateInputRef}
+                id={`${headingId}-date`}
+                type="date"
+                min={firstDate || undefined}
+                max={lastDate || undefined}
+                value={menu.date}
+                onChange={(event) => {
+                  const next = nearestRowByDate(data, event.target.value)
+                  if (!next) return
+                  updateMenuPeriod(Number(next.period))
+                }}
+              />
+              <button
+                type="button"
+                className="btn btn-ghost"
+                aria-label="Later period"
+                disabled={periodIndex < 0 || periodIndex >= data.length - 1}
+                onClick={() => {
+                  const next = data[periodIndex + 1]
+                  if (!next) return
+                  updateMenuPeriod(Number(next.period))
+                }}
+              >
+                ›
+              </button>
+            </div>
+          </label>
+
+          <p className="chart-context-menu__meta">
+            Period {menu.period}
+            {menu.date ? ` · ${formatNzDate(menu.date)}` : ''}
+          </p>
+
+          <ul className="chart-context-menu__list">
+            {menu.values.map((v) => (
+              <li key={v.name}>
+                <span
+                  className="chart-context-menu__swatch"
+                  style={{ background: v.color }}
+                  aria-hidden="true"
+                />
+                <span className="chart-context-menu__name">{v.name}</span>
+                <span className="chart-context-menu__value">{formatMoney(v.value)}</span>
+              </li>
+            ))}
+          </ul>
         </div>
       )}
 
