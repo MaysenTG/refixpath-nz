@@ -479,6 +479,7 @@
     linear-gradient(180deg, #f7fbf8 0%, #eef5f0 100%);
   overflow: hidden;
   min-width: 0;
+  cursor: context-menu;
 }
 
 .timeline-frame--armed {
@@ -1238,6 +1239,16 @@ th {
   font-weight: 700;
   font-variant-numeric: tabular-nums;
   font-size: 0.9rem;
+}
+
+.chart-context-menu__actions {
+  display: grid;
+  gap: 0.4rem;
+  margin-top: 0.75rem;
+}
+
+.chart-context-menu__actions .btn {
+  width: 100%;
 }
 
 details.chart-data {

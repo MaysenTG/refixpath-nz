@@ -8,6 +8,7 @@ import {
 } from 'react'
 import {
   PRODUCT_LABELS,
+  addPeriods,
   clampLumpDate,
   clearRateAtYear,
   formatMoney,
@@ -15,7 +16,9 @@ import {
   formatRate,
   isoDateToYear,
   newLumpId,
+  pathRate,
   pathYearCap,
+  paymentsPerYear,
   rateHandleYears,
   remainingPeriods,
   removeLump,
@@ -32,6 +35,7 @@ import {
 import { MoneyInput } from './MoneyInput'
 
 const FOCUS_PRODUCTS: RateProduct[] = ['1y', '2y', '3y', '5y', 'floating']
+const LONG_PRESS_MS = 480
 
 interface Props {
   loan: LoanInput
@@ -40,17 +44,40 @@ interface Props {
   onChange: (patch: Partial<LoanInput>) => void
 }
 
+type ContextMenuState = {
+  x: number
+  y: number
+  date: string
+  year: number
+}
+
 const PAD = { top: 28, right: 18, bottom: 56, left: 48 }
 const LUMP_BAND = 28
 
+function clampMenuPosition(x: number, y: number, width: number, height: number) {
+  const pad = 8
+  const maxX = Math.max(pad, window.innerWidth - width - pad)
+  const maxY = Math.max(pad, window.innerHeight - height - pad)
+  return {
+    x: Math.min(Math.max(pad, x), maxX),
+    y: Math.min(Math.max(pad, y), maxY),
+  }
+}
+
 export function RateTimeline({ loan, result, reducedMotion, onChange }: Props) {
   const svgRef = useRef<SVGSVGElement>(null)
+  const menuRef = useRef<HTMLDivElement>(null)
+  const dateInputRef = useRef<HTMLInputElement>(null)
+  const longPressTimer = useRef<number | null>(null)
+  const longPressOrigin = useRef<{ x: number; y: number } | null>(null)
   const [width, setWidth] = useState(640)
   const [product, setProduct] = useState<RateProduct>('1y')
   const [tool, setTool] = useState<TimelineTool>('select')
   const [selection, setSelection] = useState<TimelineSelection>(null)
   const [hoverYear, setHoverYear] = useState<number | null>(null)
+  const [menu, setMenu] = useState<ContextMenuState | null>(null)
   const labelId = useId()
+  const menuHeadingId = useId()
 
   const maxYear = pathYearCap(loan)
   const maxPeriods = remainingPeriods(loan.termYears, loan.termMonths, loan.frequency)
@@ -144,6 +171,7 @@ export function RateTimeline({ loan, result, reducedMotion, onChange }: Props) {
   }
 
   function onPlotPointerDown(e: ReactPointerEvent<SVGRectElement>) {
+    if (e.button === 2) return
     if (tool === 'select') {
       setSelection(null)
       return
@@ -151,6 +179,96 @@ export function RateTimeline({ loan, result, reducedMotion, onChange }: Props) {
     e.currentTarget.setPointerCapture(e.pointerId)
     placeFromClick(e.clientX, e.clientY)
   }
+
+  function clearLongPress() {
+    if (longPressTimer.current != null) {
+      window.clearTimeout(longPressTimer.current)
+      longPressTimer.current = null
+    }
+    longPressOrigin.current = null
+  }
+
+  function openContextMenu(clientX: number, clientY: number) {
+    const year = yearAt(clientX)
+    const date = clampLumpDate(
+      loan,
+      yearToIsoDate(loan.startDate, year, loan.frequency),
+    )
+    setMenu({
+      x: clientX,
+      y: clientY,
+      date,
+      year: isoDateToYear(loan.startDate, date, loan.frequency, maxPeriods),
+    })
+  }
+
+  function updateMenuDate(nextDate: string) {
+    const date = clampLumpDate(loan, nextDate)
+    setMenu((current) =>
+      current
+        ? {
+            ...current,
+            date,
+            year: isoDateToYear(loan.startDate, date, loan.frequency, maxPeriods),
+          }
+        : current,
+    )
+  }
+
+  const menuAnchor = menu ? `${Math.round(menu.x)}:${Math.round(menu.y)}` : null
+
+  useEffect(() => {
+    if (!menuAnchor) return
+
+    const frame = window.requestAnimationFrame(() => {
+      dateInputRef.current?.focus({ preventScroll: true })
+      const node = menuRef.current
+      if (!node) return
+      const rect = node.getBoundingClientRect()
+      setMenu((current) => {
+        if (!current) return current
+        const clamped = clampMenuPosition(current.x, current.y, rect.width, rect.height)
+        if (clamped.x === current.x && clamped.y === current.y) return current
+        return { ...current, ...clamped }
+      })
+    })
+
+    const onKey = (event: KeyboardEvent) => {
+      if (event.key === 'Escape') setMenu(null)
+    }
+    const onPointerDown = (event: PointerEvent) => {
+      if (event.button === 2) return
+      if (menuRef.current?.contains(event.target as Node)) return
+      setMenu(null)
+    }
+
+    window.addEventListener('keydown', onKey)
+    window.addEventListener('pointerdown', onPointerDown)
+    return () => {
+      window.cancelAnimationFrame(frame)
+      window.removeEventListener('keydown', onKey)
+      window.removeEventListener('pointerdown', onPointerDown)
+    }
+  }, [menuAnchor])
+
+  const menuRate =
+    menu != null
+      ? pathRate(loan.path, loan.termRates, product, menu.year).rate
+      : null
+  const menuLumps =
+    menu != null
+      ? lumps.filter((lump) => {
+          const y = isoDateToYear(loan.startDate, lump.date, loan.frequency, maxPeriods)
+          return Math.abs(y - menu.year) < 0.51 / paymentsPerYear(loan.frequency)
+        })
+      : []
+  const menuSchedule =
+    menu != null && result ? nearestSchedulePoint(result, menu.date) : null
+  const firstDate = loan.startDate
+  const lastDate = clampLumpDate(
+    loan,
+    yearToIsoDate(loan.startDate, maxYear, loan.frequency),
+  )
 
   function startRateDrag(year: number, e: ReactPointerEvent<SVGCircleElement>) {
     e.stopPropagation()
@@ -190,7 +308,8 @@ export function RateTimeline({ loan, result, reducedMotion, onChange }: Props) {
           <h2 id={labelId}>Rate path over time</h2>
           <p className="panel-lead">
             A story you chose, not a bank forecast. Drag rate points, or arm a tool and click
-            the chart to place a rate change or lump sum.
+            the chart to place a rate change or lump sum. Right-click (or long-press) to inspect
+            a date and nudge it.
           </p>
         </div>
         <div className="timeline-tools" role="toolbar" aria-label="Timeline tools">
@@ -292,6 +411,34 @@ export function RateTimeline({ loan, result, reducedMotion, onChange }: Props) {
       <div
         className={`timeline-frame${tool !== 'select' ? ' timeline-frame--armed' : ''}`}
         data-tool={tool}
+        onContextMenu={(event) => {
+          event.preventDefault()
+          openContextMenu(event.clientX, event.clientY)
+        }}
+        onTouchStart={(event) => {
+          if (event.touches.length !== 1) return
+          const touch = event.touches[0]!
+          clearLongPress()
+          longPressOrigin.current = { x: touch.clientX, y: touch.clientY }
+          longPressTimer.current = window.setTimeout(() => {
+            const origin = longPressOrigin.current
+            if (!origin) return
+            openContextMenu(origin.x, origin.y)
+          }, LONG_PRESS_MS)
+        }}
+        onTouchMove={(event) => {
+          const origin = longPressOrigin.current
+          const touch = event.touches[0]
+          if (!origin || !touch) return
+          if (
+            Math.abs(touch.clientX - origin.x) > 12 ||
+            Math.abs(touch.clientY - origin.y) > 12
+          ) {
+            clearLongPress()
+          }
+        }}
+        onTouchEnd={() => clearLongPress()}
+        onTouchCancel={() => clearLongPress()}
       >
         <svg
           ref={svgRef}
@@ -501,6 +648,155 @@ export function RateTimeline({ loan, result, reducedMotion, onChange }: Props) {
         )}
       </div>
 
+      {menu && menuRate != null && (
+        <div
+          ref={menuRef}
+          className="chart-context-menu"
+          role="dialog"
+          aria-modal="true"
+          aria-labelledby={menuHeadingId}
+          style={{ left: menu.x, top: menu.y }}
+        >
+          <div className="chart-context-menu__head">
+            <h4 id={menuHeadingId}>At this date</h4>
+            <button
+              type="button"
+              className="btn btn-ghost chart-context-menu__close"
+              onClick={() => setMenu(null)}
+            >
+              Close
+            </button>
+          </div>
+
+          <label className="chart-context-menu__date" htmlFor={`${menuHeadingId}-date`}>
+            <span>Date</span>
+            <div className="chart-context-menu__date-controls">
+              <button
+                type="button"
+                className="btn btn-ghost"
+                aria-label="Earlier date"
+                disabled={menu.date <= firstDate}
+                onClick={() => updateMenuDate(addPeriods(menu.date, -1, loan.frequency))}
+              >
+                ‹
+              </button>
+              <input
+                ref={dateInputRef}
+                id={`${menuHeadingId}-date`}
+                type="date"
+                min={firstDate}
+                max={lastDate}
+                value={menu.date}
+                onChange={(event) => updateMenuDate(event.target.value)}
+              />
+              <button
+                type="button"
+                className="btn btn-ghost"
+                aria-label="Later date"
+                disabled={menu.date >= lastDate}
+                onClick={() => updateMenuDate(addPeriods(menu.date, 1, loan.frequency))}
+              >
+                ›
+              </button>
+            </div>
+          </label>
+
+          <p className="chart-context-menu__meta">
+            {formatNzDate(menu.date)} · about year {menu.year.toFixed(1)}
+          </p>
+
+          <ul className="chart-context-menu__list">
+            <li>
+              <span
+                className="chart-context-menu__swatch"
+                style={{ background: '#0f4c3a' }}
+                aria-hidden="true"
+              />
+              <span className="chart-context-menu__name">
+                {PRODUCT_LABELS[product]} rate
+              </span>
+              <span className="chart-context-menu__value">{formatRate(menuRate)}</span>
+            </li>
+            {menuSchedule && (
+              <>
+                <li>
+                  <span
+                    className="chart-context-menu__swatch"
+                    style={{ background: '#1f5f8b' }}
+                    aria-hidden="true"
+                  />
+                  <span className="chart-context-menu__name">Repayment</span>
+                  <span className="chart-context-menu__value">
+                    {formatMoney(menuSchedule.repayment)}
+                  </span>
+                </li>
+                <li>
+                  <span
+                    className="chart-context-menu__swatch"
+                    style={{ background: '#7a3e6d' }}
+                    aria-hidden="true"
+                  />
+                  <span className="chart-context-menu__name">Balance</span>
+                  <span className="chart-context-menu__value">
+                    {formatMoney(menuSchedule.balance)}
+                  </span>
+                </li>
+              </>
+            )}
+            {menuLumps.map((lump) => (
+              <li key={lump.id}>
+                <span
+                  className="chart-context-menu__swatch"
+                  style={{ background: '#c45c26' }}
+                  aria-hidden="true"
+                />
+                <span className="chart-context-menu__name">
+                  Lump {formatNzDate(lump.date)}
+                </span>
+                <span className="chart-context-menu__value">{formatMoney(lump.amount)}</span>
+              </li>
+            ))}
+          </ul>
+
+          <div className="chart-context-menu__actions">
+            <button
+              type="button"
+              className="btn"
+              onClick={() => {
+                applyRate(Math.round(menu.year), menuRate)
+                setMenu(null)
+              }}
+            >
+              Edit rate here
+            </button>
+            <button
+              type="button"
+              className="btn btn-ghost"
+              onClick={() => {
+                const id = newLumpId()
+                const portionId =
+                  loan.portions.find((p) => p.type === 'floating')?.id ??
+                  loan.portions[0]?.id ??
+                  'p1'
+                onChange({
+                  lumpSums: upsertLump(lumps, {
+                    id,
+                    date: menu.date,
+                    amount: 10000,
+                    portionId,
+                  }),
+                })
+                setSelection({ kind: 'lump', id })
+                setTool('select')
+                setMenu(null)
+              }}
+            >
+              Add lump here
+            </button>
+          </div>
+        </div>
+      )}
+
       {totalsBlocked ? (
         <p className="empty-state" role="status">
           Fix portion totals so they sum to the loan, then interest and total cost appear here.
@@ -693,4 +989,20 @@ export function RateTimeline({ loan, result, reducedMotion, onChange }: Props) {
       )}
     </section>
   )
+}
+
+function nearestSchedulePoint(result: StrategyResult, isoDate: string) {
+  const series = result.repaymentSeries
+  if (series.length === 0) return null
+  const target = Date.parse(isoDate)
+  let best = series[0]!
+  let bestDist = Math.abs(Date.parse(best.date) - target)
+  for (const point of series) {
+    const dist = Math.abs(Date.parse(point.date) - target)
+    if (dist < bestDist) {
+      best = point
+      bestDist = dist
+    }
+  }
+  return best
 }
