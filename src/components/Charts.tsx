@@ -187,7 +187,8 @@ function ChartBlock({
 
     previouslyFocused.current = document.activeElement as HTMLElement | null
     const frame = window.requestAnimationFrame(() => {
-      dateInputRef.current?.focus()
+      // preventScroll: focusing a fixed menu must not yank the page to the top on mobile.
+      dateInputRef.current?.focus({ preventScroll: true })
       const node = menuRef.current
       if (!node) return
       const rect = node.getBoundingClientRect()
